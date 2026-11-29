@@ -1,88 +1,84 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
-import * as XLSX from 'xlsx';
+
+
+
 import {
-  LayoutDashboard,
-  Users,
-  MapPin,
   AlertTriangle,
-  UserCheck,
-  UploadCloud,
-  CreditCard,
-  FileText,
-  Settings,
-  LogOut,
-  Search,
-  Filter,
-  Plus,
-  CheckCircle,
-  XCircle,
-  Eye,
-  EyeOff,
-  Lock,
-  RefreshCw,
-  Phone,
-  ShieldAlert,
   ArrowRight,
-  ExternalLink,
-  Menu,
-  X,
-  Download,
-  DollarSign,
-  TrendingUp,
-  Clock,
-  Check,
-  FileSpreadsheet,
-  File,
-  Paperclip,
-  Trash2,
-  FolderUp,
-  FileCheck,
-  Layers,
-  Upload,
-  Calendar,
-  Printer,
-  Briefcase,
-  UserX,
-  ShieldCheck,
-  Grid,
-  List,
-  Mail,
   BarChart2,
-  Edit3,
-  Save,
+  Briefcase,
+  Calendar,
+  Camera,
+  Check,
+  CheckCircle,
   ChevronLeft,
   ChevronRight,
-  Share2,
-  MessageCircle,
+  Clock,
+  CreditCard,
+  DollarSign,
+  Download,
+  Edit3,
+  ExternalLink,
+  Eye,
+  EyeOff,
+  File,
+  FileCheck,
+  FileSpreadsheet,
+  FileText,
+  Filter,
   Image,
-  Camera,
-  RotateCcw,
+  Layers,
+  LayoutDashboard,
+  Lock,
+  LogOut,
+  MapPin,
+  Menu,
+  MessageCircle,
+  Paperclip,
+  Phone,
   PieChart,
+  Plus,
+  Printer,
+  RefreshCw,
+  Save,
+  Search,
+  Settings,
+  ShieldAlert,
+  ShieldCheck,
+  Trash2,
+  Upload,
+  UploadCloud,
+  UserCheck,
+  Users,
+  UserX,
+  X,
+  XCircle
 } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import * as XLSX from 'xlsx';
 
-import PortfoliosView from './components/PortfoliosView';
-import CasesView from './components/CasesView';
-import BulkImportModal from './components/BulkImportModal';
 import AddDataStaffModal from './components/AddDataStaffModal';
 import AdminAccountsView from './components/AdminAccountsView';
-import PtpView from './components/PtpView';
-import NonWorkableView from './components/NonWorkableView';
 import AuditLogsView from './components/AuditLogsView';
+import BulkImportModal from './components/BulkImportModal';
+import CasesView from './components/CasesView';
 import LoginSessionsView from './components/LoginSessionsView';
+import ModernToastContainer, { toast } from './components/ModernToast';
+import NonWorkableView from './components/NonWorkableView';
+import PortfoliosView from './components/PortfoliosView';
+import PtpView from './components/PtpView';
+import StaffApprovalsView from './components/StaffApprovalsView';
+import { EditStaffModal, StaffDetailsModal } from './components/StaffModals';
 import SuspiciousVisitsView from './components/SuspiciousVisitsView';
 import WhatsAppShareModal from './components/WhatsAppShareModal';
-import StaffApprovalsView from './components/StaffApprovalsView';
-import { StaffDetailsModal, EditStaffModal } from './components/StaffModals';
+import { cleanPhoneNumber, parseSpreadsheetWithAutoHeader } from './utils/fileAutoDetector';
 import {
-  generateCollectionModelImage,
   generateCollectionLedgerImage,
-  generateVisitModelImage,
-  generateVisitSummaryImage,
+  generateCollectionModelImage,
   generateStaffPerformanceImage,
   generateStaffVisitImage,
+  generateVisitModelImage,
+  generateVisitSummaryImage,
 } from './utils/reportImageGenerator';
-import ModernToastContainer, { toast } from './components/ModernToast';
-import { parseSpreadsheetWithAutoHeader, autoDetectColumns, cleanPhoneNumber } from './utils/fileAutoDetector';
 
 export default function App() {
   // Base URL configuration for production vs local dev
@@ -633,7 +629,7 @@ export default function App() {
   };
 
   const handleLogout = () => {
-    apiFetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
+    apiFetch('/api/auth/logout', { method: 'POST' }).catch(() => { });
     setToken('');
     setAdminUser(null);
     localStorage.removeItem('fieldflow_admin_token');
@@ -649,11 +645,11 @@ export default function App() {
       // Keep portfolios and staff list refreshed for modals
       apiFetch('/api/portfolios')
         .then((d) => setPortfolios(d.portfolios || []))
-        .catch(() => {});
+        .catch(() => { });
 
       apiFetch('/api/admin/staff')
         .then((d) => setStaffList(d.staff || []))
-        .catch(() => {});
+        .catch(() => { });
 
       if (activeTab === 'dashboard') {
         const url = selectedGlobalPortfolio !== 'ALL'
@@ -669,12 +665,12 @@ export default function App() {
         const data = await apiFetch(`/api/admin/customers?${queryParams.toString()}`);
         setCustomers(data.customers || []);
         if (!staffList.length) {
-          apiFetch('/api/admin/staff').then((d) => setStaffList(d.staff || [])).catch(() => {});
+          apiFetch('/api/admin/staff').then((d) => setStaffList(d.staff || [])).catch(() => { });
         }
       } else if (activeTab === 'staff' || activeTab === 'approvals') {
         const data = await apiFetch('/api/admin/staff');
         setStaffList(data.staff || []);
-        apiFetch('/api/admin/dashboard-stats').then((d) => setStats(d.stats)).catch(() => {});
+        apiFetch('/api/admin/dashboard-stats').then((d) => setStats(d.stats)).catch(() => { });
       } else if (activeTab === 'locations') {
         const data = await apiFetch('/api/admin/locations');
         setLocations(data.locations || []);
@@ -687,10 +683,10 @@ export default function App() {
       } else if (activeTab === 'reports') {
         // Ensure staff and customer dropdowns are populated
         if (!staffList.length) {
-          apiFetch('/api/admin/staff').then((d) => setStaffList(d.staff || [])).catch(() => {});
+          apiFetch('/api/admin/staff').then((d) => setStaffList(d.staff || [])).catch(() => { });
         }
         if (!customers.length) {
-          apiFetch('/api/admin/customers').then((d) => setCustomers(d.customers || [])).catch(() => {});
+          apiFetch('/api/admin/customers').then((d) => setCustomers(d.customers || [])).catch(() => { });
         }
         fetchReports();
       } else if (activeTab === 'settings') {
@@ -853,7 +849,7 @@ export default function App() {
           setCustomerModalVisits(data.visits || []);
           setCustomerModalLocations(data.locations || []);
         })
-        .catch(() => {})
+        .catch(() => { })
         .finally(() => setLoadingCustomerVisits(false));
     } else {
       setCustomerModalVisits([]);
@@ -1774,13 +1770,13 @@ export default function App() {
           assignedStaffId: importDefaultStaff || undefined,
           documents: uploadedDocMeta
             ? [
-                {
-                  name: uploadedDocMeta.originalName,
-                  url: uploadedDocMeta.fileUrl,
-                  fileType: uploadedDocMeta.fileType,
-                  size: uploadedDocMeta.size,
-                },
-              ]
+              {
+                name: uploadedDocMeta.originalName,
+                url: uploadedDocMeta.fileUrl,
+                fileType: uploadedDocMeta.fileType,
+                size: uploadedDocMeta.size,
+              },
+            ]
             : [],
         }));
 
@@ -2089,7 +2085,7 @@ export default function App() {
       });
       setSuccessMsg(`Staff status successfully updated to ${newStatus}.`);
       loadData();
-      apiFetch('/api/admin/staff').then((d) => setStaffList(d.staff || [])).catch(() => {});
+      apiFetch('/api/admin/staff').then((d) => setStaffList(d.staff || [])).catch(() => { });
       setStatusConfirmStaff(null);
     } catch (err) {
       setErrorMsg(err.message);
@@ -2151,7 +2147,7 @@ export default function App() {
       });
       setSuccessMsg(data.message || `Staff registration ${action === 'APPROVE' ? 'approved' : 'declined'}.`);
       loadData();
-      apiFetch('/api/admin/staff').then((d) => setStaffList(d.staff || [])).catch(() => {});
+      apiFetch('/api/admin/staff').then((d) => setStaffList(d.staff || [])).catch(() => { });
     } catch (err) {
       setErrorMsg(err.message);
     }
@@ -2165,7 +2161,7 @@ export default function App() {
       });
       setSuccessMsg(data.message || `Staff status updated to ${status}.`);
       loadData();
-      apiFetch('/api/admin/staff').then((d) => setStaffList(d.staff || [])).catch(() => {});
+      apiFetch('/api/admin/staff').then((d) => setStaffList(d.staff || [])).catch(() => { });
     } catch (err) {
       setErrorMsg(err.message);
     }
@@ -2181,7 +2177,7 @@ export default function App() {
       setSuccessMsg(data.message || 'Staff details updated successfully.');
       setEditingStaff(null);
       loadData();
-      apiFetch('/api/admin/staff').then((d) => setStaffList(d.staff || [])).catch(() => {});
+      apiFetch('/api/admin/staff').then((d) => setStaffList(d.staff || [])).catch(() => { });
     } catch (err) {
       setErrorMsg(err.message);
     } finally {
@@ -2514,17 +2510,17 @@ export default function App() {
             </button>
             <h2 className="page-title">
               {activeTab === 'dashboard' ? 'Operations Dashboard' :
-               activeTab === 'portfolios' ? 'Portfolios' :
-               activeTab === 'cases' ? 'Cases & Recovery' :
-               (activeTab === 'staff' || activeTab === 'approvals') ? 'Staff Details & Approvals' :
-               activeTab === 'locations' ? 'Customer Locations' :
-               activeTab === 'suspicious' ? 'Suspicious Visits' :
-               activeTab === 'collections' ? 'Collections' :
-               activeTab === 'ptp' ? 'PTP Commitments' :
-               activeTab === 'nonworkable' ? 'Non-Workable' :
-               activeTab === 'sessions' ? 'Active Login Sessions' :
-               activeTab === 'reports' ? 'Reports & Export' :
-               activeTab === 'audit' ? 'Audit Trail' : 'Settings'}
+                activeTab === 'portfolios' ? 'Portfolios' :
+                  activeTab === 'cases' ? 'Cases & Recovery' :
+                    (activeTab === 'staff' || activeTab === 'approvals') ? 'Staff Details & Approvals' :
+                      activeTab === 'locations' ? 'Customer Locations' :
+                        activeTab === 'suspicious' ? 'Suspicious Visits' :
+                          activeTab === 'collections' ? 'Collections' :
+                            activeTab === 'ptp' ? 'PTP Commitments' :
+                              activeTab === 'nonworkable' ? 'Non-Workable' :
+                                activeTab === 'sessions' ? 'Active Login Sessions' :
+                                  activeTab === 'reports' ? 'Reports & Export' :
+                                    activeTab === 'audit' ? 'Audit Trail' : 'Settings'}
             </h2>
             <button onClick={loadData} className="btn btn-secondary btn-sm" title="Refresh Data">
               <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
@@ -3547,313 +3543,313 @@ export default function App() {
                       )
                     )}
 
-                {/* FULL STAFF DIRECTORY TABLE & MOBILE CARDS */}
-                <div className="card">
-                  <div className="card-header-row">
-                    <div>
-                      <h3 className="card-title">Field Staff Directory ({staffList.length})</h3>
-                      <p className="card-subtitle">Manage field collection staff, territories, and status</p>
-                    </div>
-
-                    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
-                      <button className="btn btn-primary" onClick={() => setShowCreateStaffModal(true)}>
-                        <Plus size={16} /> Register Staff
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Mobile Staff Card Model */}
-                  {(staffViewMode === 'cards' || staffViewMode === 'auto') && (
-                    <div className={staffViewMode === 'auto' ? 'responsive-auto-cards' : ''} style={{ padding: '14px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                      {staffList.length === 0 ? (
-                        <div style={{ textAlign: 'center', padding: '36px', color: 'var(--text-muted)' }}>
-                          No staff registered.
+                    {/* FULL STAFF DIRECTORY TABLE & MOBILE CARDS */}
+                    <div className="card">
+                      <div className="card-header-row">
+                        <div>
+                          <h3 className="card-title">Field Staff Directory ({staffList.length})</h3>
+                          <p className="card-subtitle">Manage field collection staff, territories, and status</p>
                         </div>
-                      ) : (
-                        staffList.map((stf) => (
-                          <div key={stf._id} className="case-mobile-card">
-                            <div className="case-card-top">
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                                {stf.selfiePhoto ? (
-                                  <img
-                                    src={stf.selfiePhoto}
-                                    alt={stf.name}
-                                    style={{ width: '42px', height: '42px', borderRadius: '50%', objectFit: 'cover', border: '1.5px solid var(--primary)', cursor: 'pointer' }}
-                                    onClick={() => setSelectedPhoto(stf.selfiePhoto)}
-                                    title="Click to view selfie"
-                                  />
-                                ) : (
-                                  <div style={{ width: '42px', height: '42px', borderRadius: '50%', background: 'var(--bg-card-subtle)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)', fontSize: '13px', fontWeight: '700' }}>
-                                    {stf.name?.slice(0, 2)?.toUpperCase() || 'ST'}
+
+                        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+                          <button className="btn btn-primary" onClick={() => setShowCreateStaffModal(true)}>
+                            <Plus size={16} /> Register Staff
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Mobile Staff Card Model */}
+                      {(staffViewMode === 'cards' || staffViewMode === 'auto') && (
+                        <div className={staffViewMode === 'auto' ? 'responsive-auto-cards' : ''} style={{ padding: '14px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                          {staffList.length === 0 ? (
+                            <div style={{ textAlign: 'center', padding: '36px', color: 'var(--text-muted)' }}>
+                              No staff registered.
+                            </div>
+                          ) : (
+                            staffList.map((stf) => (
+                              <div key={stf._id} className="case-mobile-card">
+                                <div className="case-card-top">
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                    {stf.selfiePhoto ? (
+                                      <img
+                                        src={stf.selfiePhoto}
+                                        alt={stf.name}
+                                        style={{ width: '42px', height: '42px', borderRadius: '50%', objectFit: 'cover', border: '1.5px solid var(--primary)', cursor: 'pointer' }}
+                                        onClick={() => setSelectedPhoto(stf.selfiePhoto)}
+                                        title="Click to view selfie"
+                                      />
+                                    ) : (
+                                      <div style={{ width: '42px', height: '42px', borderRadius: '50%', background: 'var(--bg-card-subtle)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)', fontSize: '13px', fontWeight: '700' }}>
+                                        {stf.name?.slice(0, 2)?.toUpperCase() || 'ST'}
+                                      </div>
+                                    )}
+                                    <div>
+                                      <div className="case-card-name">{stf.name}</div>
+                                      <div className="case-card-loan">ID: {stf.employeeId || 'STF-101'} • Role: {stf.role}</div>
+                                    </div>
                                   </div>
-                                )}
-                                <div>
-                                  <div className="case-card-name">{stf.name}</div>
-                                  <div className="case-card-loan">ID: {stf.employeeId || 'STF-101'} • Role: {stf.role}</div>
+                                  <span className={`badge ${stf.status === 'active' ? 'badge-success' : stf.status === 'pending_approval' ? 'badge-warning' : 'badge-danger'}`}>
+                                    {stf.status === 'pending_approval' ? 'PENDING' : stf.status?.toUpperCase()}
+                                  </span>
+                                </div>
+
+                                <div className="case-card-row" style={{ marginTop: '8px' }}>
+                                  <span className="case-card-label">Contact:</span>
+                                  <a href={`tel:${stf.phone}`} style={{ color: 'var(--primary)', fontWeight: 600, textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                                    <Phone size={12} /> +91 {stf.phone}
+                                  </a>
+                                </div>
+
+                                <div className="case-card-row">
+                                  <span className="case-card-label">Territory:</span>
+                                  <span className="case-card-val" style={{ fontWeight: 600, color: 'var(--text-main)' }}>
+                                    {stf.assignedArea || 'Kozhikode Central'}
+                                  </span>
+                                </div>
+
+                                <div className="case-card-actions" style={{ marginTop: '10px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                                  <div style={{ display: 'flex', gap: '8px' }}>
+                                    <button
+                                      className="btn btn-secondary btn-sm"
+                                      style={{ flex: 1, justifyContent: 'center' }}
+                                      onClick={() => setSelectedStaffDetails(stf)}
+                                      title="Check details"
+                                    >
+                                      <Eye size={13} /> Check Details
+                                    </button>
+                                    <button
+                                      className="btn btn-secondary btn-sm"
+                                      style={{ flex: 1, justifyContent: 'center' }}
+                                      onClick={() => setEditingStaff(stf)}
+                                      title="Edit staff"
+                                    >
+                                      <Edit3 size={13} /> Edit
+                                    </button>
+                                  </div>
+                                  <div style={{ display: 'flex', gap: '8px' }}>
+                                    {stf.status === 'pending_approval' ? (
+                                      <button
+                                        className="btn btn-primary btn-sm"
+                                        style={{ flex: 1, justifyContent: 'center' }}
+                                        onClick={() => handleReviewStaff(stf._id, 'APPROVE', stf.assignedArea)}
+                                      >
+                                        <Check size={13} /> Approve Staff
+                                      </button>
+                                    ) : (
+                                      <>
+                                        <button
+                                          className="btn btn-primary btn-sm"
+                                          style={{ flex: 1, justifyContent: 'center' }}
+                                          onClick={() => setAddDataStaffTarget(stf)}
+                                          title="Add cases data for this field staff"
+                                        >
+                                          <Plus size={13} /> Add Data
+                                        </button>
+                                        <button
+                                          className={`btn btn-sm ${stf.status === 'active' ? 'btn-secondary' : 'btn-primary'}`}
+                                          style={{ flex: 1, justifyContent: 'center' }}
+                                          onClick={() =>
+                                            setStatusConfirmStaff({
+                                              staffId: stf._id,
+                                              name: stf.name,
+                                              employeeId: stf.employeeId,
+                                              currentStatus: stf.status,
+                                              targetStatus: stf.status === 'active' ? 'inactive' : 'active',
+                                            })
+                                          }
+                                        >
+                                          {stf.status === 'active' ? 'Deactivate' : 'Activate'}
+                                        </button>
+                                        <button
+                                          className="btn btn-sm btn-secondary"
+                                          style={{ justifyContent: 'center', color: 'var(--danger-text)', borderColor: 'var(--danger-border)' }}
+                                          onClick={() =>
+                                            setDeleteConfirmStaff({
+                                              staffId: stf._id,
+                                              name: stf.name,
+                                              employeeId: stf.employeeId,
+                                            })
+                                          }
+                                          title="Delete staff account"
+                                        >
+                                          <Trash2 size={13} />
+                                        </button>
+                                      </>
+                                    )}
+                                  </div>
                                 </div>
                               </div>
-                              <span className={`badge ${stf.status === 'active' ? 'badge-success' : stf.status === 'pending_approval' ? 'badge-warning' : 'badge-danger'}`}>
-                                {stf.status === 'pending_approval' ? 'PENDING' : stf.status?.toUpperCase()}
-                              </span>
-                            </div>
+                            ))
+                          )}
+                        </div>
+                      )}
 
-                            <div className="case-card-row" style={{ marginTop: '8px' }}>
-                              <span className="case-card-label">Contact:</span>
-                              <a href={`tel:${stf.phone}`} style={{ color: 'var(--primary)', fontWeight: 600, textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                                <Phone size={12} /> +91 {stf.phone}
-                              </a>
-                            </div>
-
-                            <div className="case-card-row">
-                              <span className="case-card-label">Territory:</span>
-                              <span className="case-card-val" style={{ fontWeight: 600, color: 'var(--text-main)' }}>
-                                {stf.assignedArea || 'Kozhikode Central'}
-                              </span>
-                            </div>
-
-                            <div className="case-card-actions" style={{ marginTop: '10px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                              <div style={{ display: 'flex', gap: '8px' }}>
-                                <button
-                                  className="btn btn-secondary btn-sm"
-                                  style={{ flex: 1, justifyContent: 'center' }}
-                                  onClick={() => setSelectedStaffDetails(stf)}
-                                  title="Check details"
-                                >
-                                  <Eye size={13} /> Check Details
-                                </button>
-                                <button
-                                  className="btn btn-secondary btn-sm"
-                                  style={{ flex: 1, justifyContent: 'center' }}
-                                  onClick={() => setEditingStaff(stf)}
-                                  title="Edit staff"
-                                >
-                                  <Edit3 size={13} /> Edit
-                                </button>
-                              </div>
-                              <div style={{ display: 'flex', gap: '8px' }}>
-                                {stf.status === 'pending_approval' ? (
-                                  <button
-                                    className="btn btn-primary btn-sm"
-                                    style={{ flex: 1, justifyContent: 'center' }}
-                                    onClick={() => handleReviewStaff(stf._id, 'APPROVE', stf.assignedArea)}
-                                  >
-                                    <Check size={13} /> Approve Staff
-                                  </button>
-                                ) : (
-                                  <>
-                                    <button
-                                      className="btn btn-primary btn-sm"
-                                      style={{ flex: 1, justifyContent: 'center' }}
-                                      onClick={() => setAddDataStaffTarget(stf)}
-                                      title="Add cases data for this field staff"
-                                    >
-                                      <Plus size={13} /> Add Data
-                                    </button>
-                                    <button
-                                      className={`btn btn-sm ${stf.status === 'active' ? 'btn-secondary' : 'btn-primary'}`}
-                                      style={{ flex: 1, justifyContent: 'center' }}
-                                      onClick={() =>
-                                        setStatusConfirmStaff({
-                                          staffId: stf._id,
-                                          name: stf.name,
-                                          employeeId: stf.employeeId,
-                                          currentStatus: stf.status,
-                                          targetStatus: stf.status === 'active' ? 'inactive' : 'active',
-                                        })
-                                      }
-                                    >
-                                      {stf.status === 'active' ? 'Deactivate' : 'Activate'}
-                                    </button>
-                                    <button
-                                      className="btn btn-sm btn-secondary"
-                                      style={{ justifyContent: 'center', color: 'var(--danger-text)', borderColor: 'var(--danger-border)' }}
-                                      onClick={() =>
-                                        setDeleteConfirmStaff({
-                                          staffId: stf._id,
-                                          name: stf.name,
-                                          employeeId: stf.employeeId,
-                                        })
-                                      }
-                                      title="Delete staff account"
-                                    >
-                                      <Trash2 size={13} />
-                                    </button>
-                                  </>
-                                )}
-                              </div>
-                            </div>
-                          </div>
-                        ))
+                      {/* Laptop / Desktop Table Model */}
+                      {(staffViewMode === 'table' || staffViewMode === 'auto') && (
+                        <div className={`table-wrapper table-responsive ${staffViewMode === 'auto' ? 'responsive-auto-table' : ''}`}>
+                          <table>
+                            <thead>
+                              <tr>
+                                <th>Staff</th>
+                                <th>Employee ID</th>
+                                <th>Phone</th>
+                                <th>Territory / Area</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {staffList.map((stf) => (
+                                <tr key={stf._id}>
+                                  <td>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                      {stf.selfiePhoto ? (
+                                        <img
+                                          src={stf.selfiePhoto}
+                                          alt={stf.name}
+                                          style={{
+                                            width: '36px',
+                                            height: '36px',
+                                            borderRadius: '50%',
+                                            objectFit: 'cover',
+                                            border: '1.5px solid var(--primary)',
+                                            cursor: 'pointer',
+                                          }}
+                                          onClick={() => setSelectedPhoto(stf.selfiePhoto)}
+                                          title="Click to view selfie"
+                                        />
+                                      ) : (
+                                        <div
+                                          style={{
+                                            width: '36px',
+                                            height: '36px',
+                                            borderRadius: '50%',
+                                            background: 'var(--bg-card-subtle)',
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
+                                            color: 'var(--text-muted)',
+                                            fontSize: '12px',
+                                            fontWeight: '700',
+                                          }}
+                                        >
+                                          {stf.name?.slice(0, 2)?.toUpperCase() || 'ST'}
+                                        </div>
+                                      )}
+                                      <div>
+                                        <strong>{stf.name}</strong>
+                                        <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Role: {stf.role}</div>
+                                      </div>
+                                    </div>
+                                  </td>
+                                  <td style={{ fontFamily: 'var(--font-mono)' }}>{stf.employeeId || 'STF-101'}</td>
+                                  <td>{stf.phone}</td>
+                                  <td>{stf.assignedArea || 'Kozhikode Central'}</td>
+                                  <td>
+                                    {stf.status === 'pending_approval' ? (
+                                      <span className="badge badge-warning">
+                                        PENDING APPROVAL
+                                      </span>
+                                    ) : (
+                                      <span className={`badge ${stf.status === 'active' ? 'badge-success' : 'badge-danger'}`}>
+                                        {stf.status?.toUpperCase()}
+                                      </span>
+                                    )}
+                                  </td>
+                                  <td>
+                                    <div style={{ display: 'inline-flex', gap: '6px', alignItems: 'center' }}>
+                                      <button
+                                        className="btn btn-sm btn-secondary"
+                                        onClick={() => setSelectedStaffDetails(stf)}
+                                        title="Check Staff Details & Verification"
+                                        style={{ gap: '4px' }}
+                                      >
+                                        <Eye size={12} /> Check Details
+                                      </button>
+                                      <button
+                                        className="btn btn-sm btn-secondary"
+                                        onClick={() => setEditingStaff(stf)}
+                                        title="Edit Staff Profile"
+                                        style={{ gap: '4px' }}
+                                      >
+                                        <Edit3 size={12} /> Edit
+                                      </button>
+                                      {stf.status === 'pending_approval' ? (
+                                        <>
+                                          <button
+                                            className="btn btn-sm btn-primary"
+                                            onClick={() => handleReviewStaff(stf._id, 'APPROVE', stf.assignedArea)}
+                                            title="Approve staff"
+                                          >
+                                            <Check size={12} /> Approve
+                                          </button>
+                                          <button
+                                            className="btn btn-sm btn-secondary"
+                                            style={{ color: 'var(--danger-text)', borderColor: 'var(--danger-border)' }}
+                                            onClick={() => {
+                                              const reason = window.prompt(`Decline registration for ${stf.name}:`, 'Details not verified');
+                                              if (reason !== null) {
+                                                handleReviewStaff(stf._id, 'REJECT', '', reason);
+                                              }
+                                            }}
+                                            title="Decline registration"
+                                          >
+                                            <X size={12} /> Decline
+                                          </button>
+                                        </>
+                                      ) : (
+                                        <>
+                                          <button
+                                            className="btn btn-sm btn-primary"
+                                            onClick={() => setAddDataStaffTarget(stf)}
+                                            title="Add cases data (Upload file or single case) for this field staff"
+                                          >
+                                            <Plus size={12} /> Add Data
+                                          </button>
+                                          <button
+                                            className={`btn btn-sm ${stf.status === 'active' ? 'btn-secondary' : 'btn-primary'}`}
+                                            onClick={() =>
+                                              setStatusConfirmStaff({
+                                                staffId: stf._id,
+                                                name: stf.name,
+                                                employeeId: stf.employeeId,
+                                                currentStatus: stf.status,
+                                                targetStatus: stf.status === 'active' ? 'inactive' : 'active',
+                                              })
+                                            }
+                                          >
+                                            {stf.status === 'active' ? 'Deactivate' : 'Activate'}
+                                          </button>
+                                          <button
+                                            className="btn btn-sm btn-secondary"
+                                            style={{ color: 'var(--danger-text)', borderColor: 'var(--danger-border)', gap: '4px' }}
+                                            onClick={() =>
+                                              setDeleteConfirmStaff({
+                                                staffId: stf._id,
+                                                name: stf.name,
+                                                employeeId: stf.employeeId,
+                                              })
+                                            }
+                                            title="Delete staff account"
+                                          >
+                                            <Trash2 size={12} /> Delete
+                                          </button>
+                                        </>
+                                      )}
+                                    </div>
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
                       )}
                     </div>
-                  )}
-
-                  {/* Laptop / Desktop Table Model */}
-                  {(staffViewMode === 'table' || staffViewMode === 'auto') && (
-                    <div className={`table-wrapper table-responsive ${staffViewMode === 'auto' ? 'responsive-auto-table' : ''}`}>
-                      <table>
-                        <thead>
-                          <tr>
-                            <th>Staff</th>
-                            <th>Employee ID</th>
-                            <th>Phone</th>
-                            <th>Territory / Area</th>
-                            <th>Status</th>
-                            <th>Actions</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {staffList.map((stf) => (
-                            <tr key={stf._id}>
-                              <td>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                                  {stf.selfiePhoto ? (
-                                    <img
-                                      src={stf.selfiePhoto}
-                                      alt={stf.name}
-                                      style={{
-                                        width: '36px',
-                                        height: '36px',
-                                        borderRadius: '50%',
-                                        objectFit: 'cover',
-                                        border: '1.5px solid var(--primary)',
-                                        cursor: 'pointer',
-                                      }}
-                                      onClick={() => setSelectedPhoto(stf.selfiePhoto)}
-                                      title="Click to view selfie"
-                                    />
-                                  ) : (
-                                    <div
-                                      style={{
-                                        width: '36px',
-                                        height: '36px',
-                                        borderRadius: '50%',
-                                        background: 'var(--bg-card-subtle)',
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        justifyContent: 'center',
-                                        color: 'var(--text-muted)',
-                                        fontSize: '12px',
-                                        fontWeight: '700',
-                                      }}
-                                    >
-                                      {stf.name?.slice(0, 2)?.toUpperCase() || 'ST'}
-                                    </div>
-                                  )}
-                                  <div>
-                                    <strong>{stf.name}</strong>
-                                    <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Role: {stf.role}</div>
-                                  </div>
-                                </div>
-                              </td>
-                              <td style={{ fontFamily: 'var(--font-mono)' }}>{stf.employeeId || 'STF-101'}</td>
-                              <td>{stf.phone}</td>
-                              <td>{stf.assignedArea || 'Kozhikode Central'}</td>
-                              <td>
-                                {stf.status === 'pending_approval' ? (
-                                  <span className="badge badge-warning">
-                                    PENDING APPROVAL
-                                  </span>
-                                ) : (
-                                  <span className={`badge ${stf.status === 'active' ? 'badge-success' : 'badge-danger'}`}>
-                                    {stf.status?.toUpperCase()}
-                                  </span>
-                                )}
-                              </td>
-                              <td>
-                                <div style={{ display: 'inline-flex', gap: '6px', alignItems: 'center' }}>
-                                  <button
-                                    className="btn btn-sm btn-secondary"
-                                    onClick={() => setSelectedStaffDetails(stf)}
-                                    title="Check Staff Details & Verification"
-                                    style={{ gap: '4px' }}
-                                  >
-                                    <Eye size={12} /> Check Details
-                                  </button>
-                                  <button
-                                    className="btn btn-sm btn-secondary"
-                                    onClick={() => setEditingStaff(stf)}
-                                    title="Edit Staff Profile"
-                                    style={{ gap: '4px' }}
-                                  >
-                                    <Edit3 size={12} /> Edit
-                                  </button>
-                                  {stf.status === 'pending_approval' ? (
-                                    <>
-                                      <button
-                                        className="btn btn-sm btn-primary"
-                                        onClick={() => handleReviewStaff(stf._id, 'APPROVE', stf.assignedArea)}
-                                        title="Approve staff"
-                                      >
-                                        <Check size={12} /> Approve
-                                      </button>
-                                      <button
-                                        className="btn btn-sm btn-secondary"
-                                        style={{ color: 'var(--danger-text)', borderColor: 'var(--danger-border)' }}
-                                        onClick={() => {
-                                          const reason = window.prompt(`Decline registration for ${stf.name}:`, 'Details not verified');
-                                          if (reason !== null) {
-                                            handleReviewStaff(stf._id, 'REJECT', '', reason);
-                                          }
-                                        }}
-                                        title="Decline registration"
-                                      >
-                                        <X size={12} /> Decline
-                                      </button>
-                                    </>
-                                  ) : (
-                                    <>
-                                      <button
-                                        className="btn btn-sm btn-primary"
-                                        onClick={() => setAddDataStaffTarget(stf)}
-                                        title="Add cases data (Upload file or single case) for this field staff"
-                                      >
-                                        <Plus size={12} /> Add Data
-                                      </button>
-                                      <button
-                                        className={`btn btn-sm ${stf.status === 'active' ? 'btn-secondary' : 'btn-primary'}`}
-                                        onClick={() =>
-                                          setStatusConfirmStaff({
-                                            staffId: stf._id,
-                                            name: stf.name,
-                                            employeeId: stf.employeeId,
-                                            currentStatus: stf.status,
-                                            targetStatus: stf.status === 'active' ? 'inactive' : 'active',
-                                          })
-                                        }
-                                      >
-                                        {stf.status === 'active' ? 'Deactivate' : 'Activate'}
-                                      </button>
-                                      <button
-                                        className="btn btn-sm btn-secondary"
-                                        style={{ color: 'var(--danger-text)', borderColor: 'var(--danger-border)', gap: '4px' }}
-                                        onClick={() =>
-                                          setDeleteConfirmStaff({
-                                            staffId: stf._id,
-                                            name: stf.name,
-                                            employeeId: stf.employeeId,
-                                          })
-                                        }
-                                        title="Delete staff account"
-                                      >
-                                        <Trash2 size={12} /> Delete
-                                      </button>
-                                    </>
-                                  )}
-                                </div>
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
-                </div>
-              </>
-            )}
-          </div>
-        );
-      })()}
+                  </>
+                )}
+              </div>
+            );
+          })()}
 
           {/* ================================================================ */}
           {/* TAB 6: COLLECTIONS VERIFICATION */}
@@ -4410,8 +4406,8 @@ export default function App() {
                           collectionSubView === 'portfolioModel'
                             ? downloadPortfolioModelExcel
                             : collectionSubView === 'model'
-                            ? downloadCollectionModelExcel
-                            : downloadCollectionsExcel
+                              ? downloadCollectionModelExcel
+                              : downloadCollectionsExcel
                         }
                         title="Export current view to Excel"
                       >
@@ -4423,8 +4419,8 @@ export default function App() {
                           collectionSubView === 'portfolioModel'
                             ? exportPortfolioModelCSV
                             : collectionSubView === 'model'
-                            ? exportCollectionModelCSV
-                            : exportCollectionsCSV
+                              ? exportCollectionModelCSV
+                              : exportCollectionsCSV
                         }
                         title="Export current view to CSV"
                       >
@@ -4490,7 +4486,7 @@ export default function App() {
                                         )}
                                       </div>
                                     </td>
-                                    
+
                                     {/* SUM OF POS (EDITABLE) */}
                                     <td style={{ fontWeight: 700, fontFamily: 'var(--font-mono)' }}>
                                       {isEditingPos ? (
@@ -5086,7 +5082,7 @@ export default function App() {
                         className="btn btn-secondary btn-sm"
                         onClick={() => {
                           if (!staffList.length) {
-                            apiFetch('/api/admin/staff').then((d) => setStaffList(d.staff || [])).catch(() => {});
+                            apiFetch('/api/admin/staff').then((d) => setStaffList(d.staff || [])).catch(() => { });
                           }
                           setShowNaviModal(true);
                         }}
@@ -5366,15 +5362,14 @@ export default function App() {
                                   </td>
                                   <td>
                                     <span
-                                      className={`badge ${
-                                        v.outcome === 'Payment Collected'
+                                      className={`badge ${v.outcome === 'Payment Collected'
                                           ? 'badge-success'
                                           : v.outcome === 'Promise to Pay (PTP)'
-                                          ? 'badge-warning'
-                                          : v.outcome === 'House Locked'
-                                          ? 'badge-neutral'
-                                          : 'badge-danger'
-                                      }`}
+                                            ? 'badge-warning'
+                                            : v.outcome === 'House Locked'
+                                              ? 'badge-neutral'
+                                              : 'badge-danger'
+                                        }`}
                                     >
                                       {v.outcome}
                                     </span>
@@ -5406,20 +5401,19 @@ export default function App() {
                                   </td>
                                   <td>
                                     <span
-                                      className={`badge ${
-                                        v.verificationStatus === 'LOCATION_MATCHED'
+                                      className={`badge ${v.verificationStatus === 'LOCATION_MATCHED'
                                           ? 'badge-success'
                                           : v.verificationStatus === 'OUTSIDE_RADIUS'
-                                          ? 'badge-danger'
-                                          : 'badge-neutral'
-                                      }`}
+                                            ? 'badge-danger'
+                                            : 'badge-neutral'
+                                        }`}
                                       style={{ fontSize: '10.5px' }}
                                     >
                                       {v.verificationStatus === 'LOCATION_MATCHED'
                                         ? 'VERIFIED'
                                         : v.verificationStatus === 'OUTSIDE_RADIUS'
-                                        ? 'OFF-SITE'
-                                        : 'UNCHECKED'}
+                                          ? 'OFF-SITE'
+                                          : 'UNCHECKED'}
                                     </span>
                                     {v.distanceMetres !== undefined && v.distanceMetres > 0 && (
                                       <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px' }}>
@@ -7291,8 +7285,8 @@ export default function App() {
                   {isTogglingStatus
                     ? 'Updating...'
                     : statusConfirmStaff.targetStatus === 'inactive'
-                    ? 'Yes, Deactivate'
-                    : 'Yes, Activate'}
+                      ? 'Yes, Deactivate'
+                      : 'Yes, Activate'}
                 </button>
               </div>
             </div>

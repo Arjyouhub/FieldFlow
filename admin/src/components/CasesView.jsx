@@ -756,31 +756,31 @@ export default function CasesView({ apiFetch, staffList = [], portfolios = [], o
           </div>
         )}
 
-        {/* View Mode B: Horizontal Spreadsheet Table (Laptop Page Model) */}
+        {/* View Mode B: Horizontal Spreadsheet Table (Laptop Page Model - Full Fit) */}
         {(viewMode === 'table' || viewMode === 'auto') && (
-          <div className={`table-responsive ${viewMode === 'auto' ? 'responsive-auto-table' : ''}`}>
-            <table className="data-table">
+          <div className={`table-responsive ${viewMode === 'auto' ? 'responsive-auto-table' : ''}`} style={{ overflowX: 'visible' }}>
+            <table className="data-table cases-fit-table">
               <thead>
                 <tr>
-                  <th style={{ width: '40px' }}>
+                  <th style={{ width: '32px', textAlign: 'center' }}>
                     <input
                       type="checkbox"
                       checked={cases.length > 0 && selectedCaseIds.length === cases.length}
                       onChange={handleSelectAll}
-                      style={{ width: '15px', height: '15px', accentColor: 'var(--primary)', cursor: 'pointer' }}
+                      style={{ width: '14px', height: '14px', accentColor: 'var(--primary)', cursor: 'pointer' }}
                     />
                   </th>
-                  <th>Loan Account / Case ID</th>
+                  <th>Loan A/C</th>
                   <th>Customer</th>
-                  <th>Portfolio & Batch</th>
-                  <th>Address & Location</th>
+                  <th>Portfolio</th>
+                  <th>Location</th>
                   <th>POS (₹)</th>
                   <th>TOS (₹)</th>
                   <th>DPD</th>
                   <th>Due (₹)</th>
                   <th>Status</th>
-                  <th>{isTrashView ? 'Deletion Info' : 'Assigned Staff'}</th>
-                  <th>Actions</th>
+                  <th>{isTrashView ? 'Deleted' : 'Staff'}</th>
+                  <th style={{ textAlign: 'right' }}>Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -795,114 +795,115 @@ export default function CasesView({ apiFetch, staffList = [], portfolios = [], o
                     const isSelected = selectedCaseIds.includes(c._id);
                     return (
                       <tr key={c._id} style={{ background: isSelected ? 'var(--primary-light)' : 'transparent' }}>
-                        <td>
+                        <td style={{ textAlign: 'center' }}>
                           <input
                             type="checkbox"
                             checked={isSelected}
                             onChange={() => handleToggleSelect(c._id)}
-                            style={{ width: '15px', height: '15px', accentColor: 'var(--primary)', cursor: 'pointer' }}
+                            style={{ width: '14px', height: '14px', accentColor: 'var(--primary)', cursor: 'pointer' }}
                           />
                         </td>
-                        <td onClick={() => handleOpenCaseDetails(c)} style={{ cursor: 'pointer' }} title="Click to view Customer Details, Last Visit, PTP & Locations">
-                          <div style={{ fontWeight: '700', fontFamily: 'var(--font-mono)', fontSize: '12.5px', color: 'var(--primary)' }}>
+                        <td onClick={() => handleOpenCaseDetails(c)} style={{ cursor: 'pointer', maxWidth: '130px' }} title="Click to view Customer Details, Last Visit, PTP & Locations">
+                          <div style={{ fontWeight: '700', fontFamily: 'var(--font-mono)', fontSize: '11.5px', color: 'var(--primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                             {c.loanAccountNo}
                           </div>
-                          {c.referenceNumber && (
-                            <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                          {c.referenceNumber && String(c.referenceNumber) !== '0' && (
+                            <div style={{ fontSize: '10px', color: 'var(--text-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                               Ref: {c.referenceNumber}
                             </div>
                           )}
-                          <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>ID: {c.caseId}</div>
+                          <div style={{ fontSize: '9.5px', color: 'var(--text-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{c.caseId}</div>
                         </td>
-                        <td onClick={() => handleOpenCaseDetails(c)} style={{ cursor: 'pointer' }} title="Click to view Customer Details, Last Visit, PTP & Locations">
-                          <div style={{ fontWeight: '700', color: 'var(--text-main)', fontSize: '13px', display: 'flex', alignItems: 'center', gap: '5px' }}>
-                            <span>{c.customerId?.name || 'Customer'}</span>
-                            <Eye size={12} color="var(--primary)" />
+                        <td onClick={() => handleOpenCaseDetails(c)} style={{ cursor: 'pointer', maxWidth: '155px' }} title="Click to view Customer Details, Last Visit, PTP & Locations">
+                          <div style={{ fontWeight: '700', color: 'var(--text-main)', fontSize: '12px', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.customerId?.name || 'Customer'}</span>
+                            <Eye size={11} color="var(--primary)" style={{ flexShrink: 0 }} />
                           </div>
-                          <div style={{ fontSize: '11.5px', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                            <Phone size={11} /> {c.customerId?.phone || '—'}
+                          <div style={{ fontSize: '11px', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '3px', whiteSpace: 'nowrap' }}>
+                            <Phone size={10} /> {c.customerId?.phone || '—'}
                           </div>
                         </td>
-                        <td>
-                          <div style={{ display: 'inline-block', background: 'var(--primary-light)', color: 'var(--primary-dark)', padding: '2px 8px', borderRadius: '4px', fontSize: '11.5px', fontWeight: '700' }}>
+                        <td style={{ whiteSpace: 'nowrap' }}>
+                          <div style={{ display: 'inline-block', background: 'var(--primary-light)', color: 'var(--primary-dark)', padding: '2px 6px', borderRadius: '4px', fontSize: '11px', fontWeight: '700' }}>
                             {c.portfolioId?.name || 'General'}
                           </div>
-                          <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                          <div style={{ fontSize: '10px', color: 'var(--text-muted)', marginTop: '2px' }}>
                             {c.batchMonth}
                           </div>
                         </td>
-                        <td>
-                          <div style={{ fontSize: '12px', maxWidth: '180px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: 'var(--text-main)' }} title={c.customerId?.address}>
+                        <td style={{ maxWidth: '130px' }}>
+                          <div style={{ fontSize: '11.5px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: 'var(--text-main)' }} title={c.customerId?.address}>
                             {c.customerId?.address || '—'}
                           </div>
-                          <div style={{ fontSize: '11px', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '3px' }}>
-                            <MapPin size={10} /> {c.customerId?.area || c.customerId?.city || '—'}
+                          <div style={{ fontSize: '10.5px', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '3px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                            <MapPin size={10} style={{ flexShrink: 0 }} /> {c.customerId?.area || c.customerId?.city || '—'}
                           </div>
                         </td>
-                        <td>
-                          <div style={{ fontWeight: '700', color: '#0284c7', fontSize: '12.5px' }}>
+                        <td style={{ whiteSpace: 'nowrap' }}>
+                          <div style={{ fontWeight: '700', color: '#0284c7', fontSize: '12px' }}>
                             ₹{(c.pos || c.customerId?.pos || 0).toLocaleString('en-IN')}
                           </div>
                         </td>
-                        <td>
-                          <div style={{ fontWeight: '700', color: '#047857', fontSize: '12.5px' }}>
+                        <td style={{ whiteSpace: 'nowrap' }}>
+                          <div style={{ fontWeight: '700', color: '#047857', fontSize: '12px' }}>
                             ₹{(c.tos || c.outstandingAmount || c.customerId?.tos || c.customerId?.outstandingAmount || 0).toLocaleString('en-IN')}
                           </div>
                         </td>
-                        <td>
+                        <td style={{ whiteSpace: 'nowrap' }}>
                           <span style={{
                             display: 'inline-block',
-                            padding: '2px 6px',
+                            padding: '2px 5px',
                             borderRadius: '4px',
-                            fontSize: '11px',
+                            fontSize: '10.5px',
                             fontWeight: '800',
+                            whiteSpace: 'nowrap',
                             background: (c.dpd || c.customerId?.dpd || 0) > 90 ? '#fee2e2' : (c.dpd || c.customerId?.dpd || 0) > 30 ? '#fef3c7' : '#e0f2fe',
                             color: (c.dpd || c.customerId?.dpd || 0) > 90 ? '#991b1b' : (c.dpd || c.customerId?.dpd || 0) > 30 ? '#92400e' : '#0369a1',
                           }}>
                             {c.dpd || c.customerId?.dpd || 0} DPD
                           </span>
                         </td>
-                        <td>
-                          <div style={{ color: '#b45309', fontWeight: '600', fontSize: '12px' }}>
+                        <td style={{ whiteSpace: 'nowrap' }}>
+                          <div style={{ color: '#b45309', fontWeight: '600', fontSize: '11.5px' }}>
                             ₹{(c.dueAmount || c.customerId?.emiAmount || 0).toLocaleString('en-IN')}
                           </div>
                         </td>
-                        <td>{getStatusBadge(c.status)}</td>
-                        <td>
+                        <td style={{ whiteSpace: 'nowrap' }}>{getStatusBadge(c.status)}</td>
+                        <td style={{ maxWidth: '105px' }}>
                           {isTrashView ? (
                             <div>
-                              <div style={{ fontSize: '12px', color: 'var(--danger-text)', fontWeight: '600' }}>
+                              <div style={{ fontSize: '11px', color: 'var(--danger-text)', fontWeight: '600', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                                 {c.deleteReason || 'Moved to Trash'}
                               </div>
                               {c.deletedAt && (
-                                <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                                <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>
                                   {new Date(c.deletedAt).toLocaleDateString('en-IN')}
                                 </div>
                               )}
                             </div>
                           ) : c.assignedStaff ? (
                             <div>
-                              <div style={{ fontSize: '12.5px', fontWeight: '600', color: 'var(--text-main)' }}>
+                              <div style={{ fontSize: '11.5px', fontWeight: '600', color: 'var(--text-main)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                                 {c.assignedStaff.name}
                               </div>
-                              <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                              <div style={{ fontSize: '10px', color: 'var(--text-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                                 {c.assignedStaff.assignedArea || 'Field'}
                               </div>
                             </div>
                           ) : (
-                            <span style={{ color: 'var(--danger-text)', fontSize: '12px', fontWeight: '600' }}>Unassigned</span>
+                            <span style={{ color: 'var(--danger-text)', fontSize: '11.5px', fontWeight: '600' }}>Unassigned</span>
                           )}
                         </td>
-                        <td>
-                          <div style={{ display: 'flex', gap: '6px' }}>
+                        <td style={{ whiteSpace: 'nowrap', textAlign: 'right' }}>
+                          <div style={{ display: 'flex', gap: '4px', justifyContent: 'flex-end' }}>
                             {isTrashView ? (
                               <button
                                 onClick={() => handleRestoreCase(c)}
                                 className="btn btn-sm"
-                                style={{ background: '#16a34a', color: '#fff', gap: '4px', fontSize: '11.5px', padding: '3px 8px' }}
+                                style={{ background: '#16a34a', color: '#fff', gap: '3px', fontSize: '11px', padding: '3px 7px' }}
                                 title="Restore this case to active list"
                               >
-                                <RotateCcw size={12} /> Restore
+                                <RotateCcw size={11} /> Restore
                               </button>
                             ) : (
                               <>
@@ -910,7 +911,7 @@ export default function CasesView({ apiFetch, staffList = [], portfolios = [], o
                                   onClick={() => handleOpenCaseDetails(c)}
                                   className="btn btn-secondary btn-xs"
                                   title="View Customer Details, Last Visit, PTP & Locations"
-                                  style={{ gap: '4px', color: 'var(--primary)', fontWeight: '600' }}
+                                  style={{ gap: '3px', color: 'var(--primary)', fontWeight: '600', padding: '4px 6px' }}
                                 >
                                   <Eye size={12} /> View
                                 </button>
@@ -922,8 +923,9 @@ export default function CasesView({ apiFetch, staffList = [], portfolios = [], o
                                   }}
                                   className="btn btn-secondary btn-xs"
                                   title="Reassign Staff"
+                                  style={{ padding: '4px 6px' }}
                                 >
-                                  <UserCheck size={12} /> Reassign
+                                  <UserCheck size={12} />
                                 </button>
                                 <button
                                   onClick={() => {
@@ -932,7 +934,7 @@ export default function CasesView({ apiFetch, staffList = [], portfolios = [], o
                                   }}
                                   className="btn btn-secondary btn-xs"
                                   title="Move to Trash"
-                                  style={{ color: 'var(--danger-text)' }}
+                                  style={{ color: 'var(--danger-text)', padding: '4px 6px' }}
                                 >
                                   <Trash2 size={12} />
                                 </button>

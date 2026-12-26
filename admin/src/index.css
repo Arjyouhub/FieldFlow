@@ -629,6 +629,24 @@ table, .data-table {
   min-width: 950px; /* Ensures all 10 columns have room and scroll naturally */
 }
 
+.cases-fit-table {
+  min-width: 0 !important;
+  width: 100%;
+  font-size: 12px;
+}
+
+.cases-fit-table th {
+  padding: 9px 7px;
+  font-size: 10.5px;
+  letter-spacing: 0.3px;
+  white-space: nowrap;
+}
+
+.cases-fit-table td {
+  padding: 9px 7px;
+  font-size: 12px;
+}
+
 /* Mobile Case Cards System */
 .case-mobile-card {
   background: var(--bg-card);

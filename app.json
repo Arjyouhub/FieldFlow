@@ -39,7 +39,9 @@
       [
         "react-native-share",
         {
-          "android": ["com.whatsapp"]
+          "android": [
+            "com.whatsapp"
+          ]
         }
       ]
     ],

@@ -812,6 +812,7 @@ export default function App() {
           startDate: reportStartDate || '',
           endDate: reportEndDate || '',
           staffId: reportStaffFilter,
+          portfolioId: reportPortfolioFilter,
           outcome: reportOutcomeFilter,
           search: reportSearch || '',
         });
@@ -4446,8 +4447,8 @@ export default function App() {
 
                   {collectionSubView === 'model' ? (
                     <div className="card table-card">
-                      <div style={{ padding: '16px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--border)', flexWrap: 'wrap', gap: '8px' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                      <div style={{ padding: '16px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--border)', flexWrap: 'wrap', gap: '10px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
                           <strong style={{ fontSize: '16px' }}>Collection Report</strong>
                           <span style={{
                             background: 'var(--primary-light)',
@@ -4462,6 +4463,26 @@ export default function App() {
                               ? 'All Portfolios'
                               : (portfolios.find((p) => p._id === reportPortfolioFilter)?.name || 'Selected')}
                           </span>
+                        </div>
+
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <Filter size={14} color="var(--primary)" />
+                          <label style={{ fontSize: '12px', fontWeight: '700', color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>
+                            Filter Portfolio:
+                          </label>
+                          <select
+                            className="input-field"
+                            style={{ padding: '5px 10px', fontSize: '12.5px', fontWeight: '700', minWidth: '170px', borderColor: 'var(--primary)' }}
+                            value={reportPortfolioFilter}
+                            onChange={(e) => setReportPortfolioFilter(e.target.value)}
+                          >
+                            <option value="ALL">All Portfolios ({portfolios.length})</option>
+                            {portfolios.map((p) => (
+                              <option key={p._id} value={p._id}>
+                                {p.name} ({p.code})
+                              </option>
+                            ))}
+                          </select>
                         </div>
                       </div>
 

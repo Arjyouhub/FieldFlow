@@ -976,8 +976,12 @@ export async function deleteCustomerDocument(req, res) {
  */
 export async function getDailyVisitsReport(req, res) {
   try {
-    const { startDate, endDate, staffId, outcome, search } = req.query;
+    const { startDate, endDate, staffId, portfolioId, outcome, search } = req.query;
     const filter = {};
+
+    if (portfolioId && portfolioId !== 'ALL') {
+      filter.portfolioId = portfolioId;
+    }
 
     // Date range filter
     if (startDate || endDate) {

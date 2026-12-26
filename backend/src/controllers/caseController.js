@@ -271,7 +271,7 @@ export async function importBulkCases(req, res) {
     let duplicateCount = 0;
     let failedCount = 0;
     const errors = [];
-    const createdCases = [];
+    const normalizedRows = [];
 
     for (let i = 0; i < rawCases.length; i++) {
       const row = rawCases[i];
@@ -338,7 +338,6 @@ export async function importBulkCases(req, res) {
       const targetDefaultStaff = defaultStaffId || req.body.assignedStaff || req.body.assignedStaffId || null;
       const rowStaff = row.assignedStaffId || row.staffId || row.assignedStaff || targetDefaultStaff || null;
 
-      // Validation
       if (!customerName) {
         failedCount++;
         errors.push({ row: rowNum, error: 'Customer Name is required' });
@@ -350,92 +349,178 @@ export async function importBulkCases(req, res) {
         continue;
       }
 
-      // Check duplicate within this portfolio
-      const existingCase = await Case.findOne({ portfolioId, loanAccountNo: accountNo });
-      if (existingCase) {
-        if (rowStaff) {
-          existingCase.assignedStaff = rowStaff;
-          existingCase.status = 'assigned';
-        }
-        if (pos) existingCase.pos = pos;
-        if (tos || outstanding) {
-          existingCase.tos = tos || outstanding;
-          existingCase.outstandingAmount = tos || outstanding;
-        }
-        if (due) existingCase.dueAmount = due;
-        if (dpd !== undefined) existingCase.dpd = dpd;
-        await existingCase.save();
-
-        const custUpdate = {};
-        if (rowStaff) custUpdate.assignedStaff = rowStaff;
-        if (pos) custUpdate.pos = pos;
-        if (tos || outstanding) {
-          custUpdate.tos = tos || outstanding;
-          custUpdate.outstandingAmount = tos || outstanding;
-        }
-        if (due) custUpdate.emiAmount = due;
-        if (dpd !== undefined) custUpdate.dpd = dpd;
-        await Customer.findByIdAndUpdate(existingCase.customerId, custUpdate);
-
-        duplicateCount++;
-        continue; // Safe retry without creating duplicates
-      }
-
-      // Find or create customer
-      let customer = await Customer.findOne({ phone: mobile });
-      if (!customer) {
-        customer = await Customer.create({
-          name: customerName,
-          phone: mobile,
-          alternatePhone: (row.alternatePhone || row.altPhone || '').toString().trim(),
-          address,
-          city,
-          area,
-          loanAccountNo: accountNo,
-          outstandingAmount: outstanding,
-          emiAmount: due,
-          pos: pos || 0,
-          tos: tos || outstanding,
-          dpd: dpd || 0,
-          portfolioId,
-          assignedStaff: rowStaff || null,
-          batchMonth: batchName,
-        });
-      } else {
-        const custUpdate = {};
-        if (rowStaff) custUpdate.assignedStaff = rowStaff;
-        if (pos) custUpdate.pos = pos;
-        if (tos || outstanding) {
-          custUpdate.tos = tos || outstanding;
-          custUpdate.outstandingAmount = tos || outstanding;
-        }
-        if (due) custUpdate.emiAmount = due;
-        if (dpd !== undefined) custUpdate.dpd = dpd;
-        await Customer.findByIdAndUpdate(customer._id, custUpdate);
-      }
-
-      // Create unique internal case ID
-      const caseCode = `CAS-${portfolio.code}-${Date.now().toString().slice(-6)}-${Math.floor(100 + Math.random() * 900)}`;
-
-      const newCase = await Case.create({
-        caseId: caseCode,
-        customerId: customer._id,
-        portfolioId,
-        batchId: batch._id,
-        batchMonth: batchName,
-        loanAccountNo: accountNo,
-        referenceNumber: refNo,
-        outstandingAmount: outstanding,
-        dueAmount: due,
-        pos: pos || 0,
-        tos: tos || outstanding,
-        dpd: dpd || 0,
-        assignedStaff: rowStaff || null,
-        status: rowStaff ? 'assigned' : 'pending',
+      normalizedRows.push({
+        rowNum,
+        accountNo,
+        customerName,
+        mobile,
+        alternatePhone: (row.alternatePhone || row.altPhone || '').toString().trim(),
+        pos,
+        tos,
+        dpd,
+        outstanding,
+        due,
+        refNo,
+        address,
+        city,
+        area,
+        rowStaff,
       });
+    }
 
-      createdCases.push(newCase);
-      successCount++;
+    if (normalizedRows.length > 0) {
+      const allAccountNos = [...new Set(normalizedRows.map((r) => r.accountNo))];
+      const allPhones = [...new Set(normalizedRows.map((r) => r.mobile))];
+
+      // Pre-fetch existing cases & customers in 2 parallel queries
+      const [existingCases, existingCustomers] = await Promise.all([
+        Case.find({ portfolioId, loanAccountNo: { $in: allAccountNos } }).lean(),
+        Customer.find({ phone: { $in: allPhones } }).lean(),
+      ]);
+
+      const existingCaseMap = new Map(existingCases.map((c) => [c.loanAccountNo, c]));
+      const customerByPhoneMap = new Map(existingCustomers.map((c) => [c.phone, c]));
+
+      const caseBulkOps = [];
+      const customerBulkOps = [];
+      const newCustomersMap = new Map();
+      const pendingNewCases = [];
+
+      for (const r of normalizedRows) {
+        const existingCase = existingCaseMap.get(r.accountNo);
+        if (existingCase) {
+          const caseSet = {};
+          if (r.rowStaff) {
+            caseSet.assignedStaff = r.rowStaff;
+            caseSet.status = 'assigned';
+          }
+          if (r.pos) caseSet.pos = r.pos;
+          if (r.tos || r.outstanding) {
+            caseSet.tos = r.tos || r.outstanding;
+            caseSet.outstandingAmount = r.tos || r.outstanding;
+          }
+          if (r.due) caseSet.dueAmount = r.due;
+          if (r.dpd !== undefined) caseSet.dpd = r.dpd;
+
+          if (Object.keys(caseSet).length > 0) {
+            caseBulkOps.push({
+              updateOne: {
+                filter: { _id: existingCase._id },
+                update: { $set: caseSet },
+              },
+            });
+          }
+
+          const custSet = {};
+          if (r.rowStaff) custSet.assignedStaff = r.rowStaff;
+          if (r.pos) custSet.pos = r.pos;
+          if (r.tos || r.outstanding) {
+            custSet.tos = r.tos || r.outstanding;
+            custSet.outstandingAmount = r.tos || r.outstanding;
+          }
+          if (r.due) custSet.emiAmount = r.due;
+          if (r.dpd !== undefined) custSet.dpd = r.dpd;
+
+          if (Object.keys(custSet).length > 0 && existingCase.customerId) {
+            customerBulkOps.push({
+              updateOne: {
+                filter: { _id: existingCase.customerId },
+                update: { $set: custSet },
+              },
+            });
+          }
+
+          duplicateCount++;
+          continue;
+        }
+
+        // Prevent duplicate accountNo within the same batch payload
+        existingCaseMap.set(r.accountNo, { _id: null, accountNo: r.accountNo });
+
+        const existingCust = customerByPhoneMap.get(r.mobile);
+        if (existingCust) {
+          const custSet = {};
+          if (r.rowStaff) custSet.assignedStaff = r.rowStaff;
+          if (r.pos) custSet.pos = r.pos;
+          if (r.tos || r.outstanding) {
+            custSet.tos = r.tos || r.outstanding;
+            custSet.outstandingAmount = r.tos || r.outstanding;
+          }
+          if (r.due) custSet.emiAmount = r.due;
+          if (r.dpd !== undefined) custSet.dpd = r.dpd;
+          if (Object.keys(custSet).length > 0) {
+            customerBulkOps.push({
+              updateOne: {
+                filter: { _id: existingCust._id },
+                update: { $set: custSet },
+              },
+            });
+          }
+        } else if (!newCustomersMap.has(r.mobile)) {
+          newCustomersMap.set(r.mobile, {
+            name: r.customerName,
+            phone: r.mobile,
+            alternatePhone: r.alternatePhone,
+            address: r.address,
+            city: r.city,
+            area: r.area,
+            loanAccountNo: r.accountNo,
+            outstandingAmount: r.outstanding,
+            emiAmount: r.due,
+            pos: r.pos || 0,
+            tos: r.tos || r.outstanding,
+            dpd: r.dpd || 0,
+            portfolioId,
+            assignedStaff: r.rowStaff || null,
+            batchMonth: batchName,
+          });
+        }
+
+        pendingNewCases.push(r);
+      }
+
+      // 1. Insert new customers in bulk
+      if (newCustomersMap.size > 0) {
+        const insertedCustomers = await Customer.insertMany(Array.from(newCustomersMap.values()), { ordered: false });
+        for (const c of insertedCustomers) {
+          customerByPhoneMap.set(c.phone, c);
+        }
+      }
+
+      // 2. Insert new cases in bulk
+      const timeSuffix = Date.now().toString().slice(-6);
+      const newCaseDocs = [];
+      for (let idx = 0; idx < pendingNewCases.length; idx++) {
+        const r = pendingNewCases[idx];
+        const cust = customerByPhoneMap.get(r.mobile);
+        if (!cust) continue;
+        const caseCode = `CAS-${portfolio.code}-${timeSuffix}-${Math.floor(100 + Math.random() * 900)}-${idx}`;
+        newCaseDocs.push({
+          caseId: caseCode,
+          customerId: cust._id,
+          portfolioId,
+          batchId: batch._id,
+          batchMonth: batchName,
+          loanAccountNo: r.accountNo,
+          referenceNumber: r.refNo,
+          outstandingAmount: r.outstanding,
+          dueAmount: r.due,
+          pos: r.pos || 0,
+          tos: r.tos || r.outstanding,
+          dpd: r.dpd || 0,
+          assignedStaff: r.rowStaff || null,
+          status: r.rowStaff ? 'assigned' : 'pending',
+        });
+      }
+
+      if (newCaseDocs.length > 0) {
+        const insertedCases = await Case.insertMany(newCaseDocs, { ordered: false });
+        successCount = insertedCases.length;
+      }
+
+      // 3. Apply bulk updates for existing cases/customers
+      if (caseBulkOps.length > 0) await Case.bulkWrite(caseBulkOps, { ordered: false });
+      if (customerBulkOps.length > 0) await Customer.bulkWrite(customerBulkOps, { ordered: false });
     }
 
     // Update batch totals
@@ -459,6 +544,9 @@ export async function importBulkCases(req, res) {
 
     return res.status(201).json({
       success: true,
+      createdCases: successCount,
+      duplicatesSkipped: duplicateCount,
+      failedRows: failedCount,
       message: `Import processed: ${successCount} imported, ${duplicateCount} skipped duplicates, ${failedCount} failed.`,
       stats: {
         successCount,

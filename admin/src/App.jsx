@@ -562,7 +562,8 @@ export default function App() {
     const finalUrl = url.startsWith('http') ? url : `${API_BASE_URL}${url}`;
     try {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 45000);
+      const timeoutMs = options.timeoutMs || 45000;
+      const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
       res = await fetch(finalUrl, { ...options, headers, signal: controller.signal });
       clearTimeout(timeoutId);
     } catch (netErr) {

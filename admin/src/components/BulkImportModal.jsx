@@ -123,6 +123,7 @@ export default function BulkImportModal({
 
   // Step 3: Execution & Outcome Report
   const [isImporting, setIsImporting] = useState(false);
+  const [importProgress, setImportProgress] = useState('');
   const [importResult, setImportResult] = useState(null);
 
   // Quick portfolio create inside modal
@@ -364,6 +365,7 @@ export default function BulkImportModal({
     }
 
     setIsImporting(true);
+    setImportProgress('');
     setPreviewError('');
 
     try {
@@ -390,26 +392,64 @@ export default function BulkImportModal({
         };
       });
 
-      const res = await apiFetch('/api/cases/import-bulk', {
-        method: 'POST',
-        body: JSON.stringify({
-          portfolioId: selectedPortfolioId,
-          batchMonth,
-          defaultStaffId: defaultStaffId || undefined,
-          assignedStaff: defaultStaffId || undefined,
-          assignedStaffId: defaultStaffId || undefined,
-          cases: casesPayload,
-        }),
-      });
+      // Send in chunks of 50 to prevent Render/network request timeouts
+      const CHUNK_SIZE = 50;
+      const totalChunks = Math.ceil(casesPayload.length / CHUNK_SIZE);
+      let totalCreated = 0;
+      let totalDuplicates = 0;
+      let totalFailed = 0;
+      const allErrors = [];
+      let lastRes = null;
 
-      setImportResult(res);
-      toast.success(res.message || `Successfully imported ${res.createdCases ?? validRows.length} customer cases!`, 'Bulk Import Succeeded');
+      for (let cIdx = 0; cIdx < totalChunks; cIdx++) {
+        const chunk = casesPayload.slice(cIdx * CHUNK_SIZE, (cIdx + 1) * CHUNK_SIZE);
+        setImportProgress(
+          totalChunks > 1
+            ? `Importing batch ${cIdx + 1}/${totalChunks} (${Math.min((cIdx + 1) * CHUNK_SIZE, casesPayload.length)}/${casesPayload.length})...`
+            : `Importing ${casesPayload.length} cases...`
+        );
+
+        const res = await apiFetch('/api/cases/import-bulk', {
+          method: 'POST',
+          timeoutMs: 120000,
+          body: JSON.stringify({
+            portfolioId: selectedPortfolioId,
+            batchMonth,
+            defaultStaffId: defaultStaffId || undefined,
+            assignedStaff: defaultStaffId || undefined,
+            assignedStaffId: defaultStaffId || undefined,
+            cases: chunk,
+          }),
+        });
+
+        lastRes = res;
+        totalCreated += Number(res.createdCases || 0);
+        totalDuplicates += Number(res.duplicatesSkipped || 0);
+        totalFailed += Number(res.failedRows || 0);
+        if (Array.isArray(res.errors)) {
+          allErrors.push(...res.errors);
+        }
+      }
+
+      const aggregatedResult = {
+        ...(lastRes || {}),
+        success: true,
+        createdCases: totalCreated,
+        duplicatesSkipped: totalDuplicates,
+        failedRows: totalFailed,
+        errors: allErrors,
+        message: `Successfully imported ${totalCreated} cases (${totalDuplicates} duplicates updated, ${totalFailed} failed).`,
+      };
+
+      setImportResult(aggregatedResult);
+      toast.success(aggregatedResult.message, 'Bulk Import Succeeded');
       if (onSuccess) onSuccess();
     } catch (err) {
       setPreviewError(err.message || 'Import operation failed.');
       toast.error(err.message || 'Import operation failed.', 'Import Failed');
     } finally {
       setIsImporting(false);
+      setImportProgress('');
     }
   };
 
@@ -1117,7 +1157,7 @@ export default function BulkImportModal({
                     >
                       {isImporting ? (
                         <>
-                          <RefreshCw size={14} className="animate-spin" /> Importing Cases...
+                          <RefreshCw size={14} className="animate-spin" /> {importProgress || 'Importing Cases...'}
                         </>
                       ) : (
                         `Confirm & Import ${validRowCount} Cases`

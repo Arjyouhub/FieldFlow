@@ -249,6 +249,7 @@ export default function App() {
   const [reportStartDate, setReportStartDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [reportEndDate, setReportEndDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [reportStaffFilter, setReportStaffFilter] = useState('ALL');
+  const [reportPortfolioFilter, setReportPortfolioFilter] = useState('ALL');
   const [reportOutcomeFilter, setReportOutcomeFilter] = useState('ALL');
   const [reportPaymentStatusFilter, setReportPaymentStatusFilter] = useState('ALL');
   const [reportPaymentMethodFilter, setReportPaymentMethodFilter] = useState('ALL');
@@ -264,7 +265,7 @@ export default function App() {
   const [reportTimeSlotMatrix, setReportTimeSlotMatrix] = useState([]);
   const [reportColumnTotals, setReportColumnTotals] = useState({});
   const [reportGrandTotalVisits, setReportGrandTotalVisits] = useState(0);
-  const [collectionSubView, setCollectionSubView] = useState('portfolioModel'); // 'portfolioModel' | 'model' | 'ledger'
+  const [collectionSubView, setCollectionSubView] = useState('model'); // 'model' | 'ledger'
   const [visitSubView, setVisitSubView] = useState('model'); // 'model' | 'logs'
   const [loadingReport, setLoadingReport] = useState(false);
 
@@ -794,6 +795,7 @@ export default function App() {
           startDate: reportStartDate || '',
           endDate: reportEndDate || '',
           staffId: reportStaffFilter,
+          portfolioId: reportPortfolioFilter,
           paymentMethod: reportPaymentMethodFilter,
           paymentStatus: reportPaymentStatusFilter,
           search: reportSearch || '',
@@ -838,6 +840,7 @@ export default function App() {
     reportStartDate,
     reportEndDate,
     reportStaffFilter,
+    reportPortfolioFilter,
     reportOutcomeFilter,
     reportPaymentStatusFilter,
     reportPaymentMethodFilter,
@@ -1299,17 +1302,7 @@ export default function App() {
     let title = 'FieldFlow Report';
 
     if (reportType === 'collections') {
-      if (collectionSubView === 'portfolioModel') {
-        title = `Portfolio Target & POS Report (${dateLabel})`;
-        imageData = await generateCollectionModelImage({
-          period: dateLabel,
-          total: portfolioGrandTotalCalculated || reportPortfolioGrandTotal || {},
-          rows: (reportPortfolioMatrix || []).map((r) => ({
-            ...r,
-            fsName: `${r.portfolioName} (${r.portfolioCode})`,
-          })),
-        });
-      } else if (collectionSubView === 'model') {
+      if (collectionSubView === 'model') {
         title = `Collection Report (${dateLabel})`;
         imageData = await generateCollectionModelImage({
           period: dateLabel,
@@ -4045,8 +4038,7 @@ export default function App() {
                     className="btn btn-secondary"
                     onClick={() => {
                       if (reportType === 'collections') {
-                        if (collectionSubView === 'portfolioModel') downloadPortfolioModelExcel();
-                        else if (collectionSubView === 'model') downloadCollectionModelExcel();
+                        if (collectionSubView === 'model') downloadCollectionModelExcel();
                         else downloadCollectionsExcel();
                       } else {
                         if (visitSubView === 'model') downloadDailyVisitModelExcel();
@@ -4062,8 +4054,7 @@ export default function App() {
                     className="btn btn-secondary"
                     onClick={() => {
                       if (reportType === 'collections') {
-                        if (collectionSubView === 'portfolioModel') exportPortfolioModelCSV();
-                        else if (collectionSubView === 'model') exportCollectionModelCSV();
+                        if (collectionSubView === 'model') exportCollectionModelCSV();
                         else exportCollectionsCSV();
                       } else {
                         if (visitSubView === 'model') exportDailyVisitModelCSV();
@@ -4206,6 +4197,24 @@ export default function App() {
                         setReportEndDate(e.target.value);
                       }}
                     />
+                  </div>
+
+                  {/* Portfolio Filter */}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: '180px' }}>
+                    <label style={{ fontSize: '12px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>Portfolio:</label>
+                    <select
+                      className="input-field"
+                      style={{ padding: '6px 10px', fontSize: '12px', fontWeight: '600' }}
+                      value={reportPortfolioFilter}
+                      onChange={(e) => setReportPortfolioFilter(e.target.value)}
+                    >
+                      <option value="ALL">All Portfolios ({portfolios.length})</option>
+                      {portfolios.map((p) => (
+                        <option key={p._id} value={p._id}>
+                          {p.name} ({p.code})
+                        </option>
+                      ))}
+                    </select>
                   </div>
 
                   {/* Field Staff Filter */}
@@ -4382,16 +4391,9 @@ export default function App() {
               {/* REPORT 1: COLLECTION LEDGER & PERFORMANCE MODEL */}
               {reportType === 'collections' && !loadingReport && (
                 <div>
-                  {/* Sub-view toggle (Portfolio Model vs Staff Model vs Ledger) */}
+                  {/* Sub-view toggle (Staff Model vs Ledger) */}
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px', flexWrap: 'wrap', gap: '10px' }}>
                     <div className="report-subview-toggle">
-                      <button
-                        type="button"
-                        className={`report-subview-btn ${collectionSubView === 'portfolioModel' ? 'active' : ''}`}
-                        onClick={() => setCollectionSubView('portfolioModel')}
-                      >
-                        <PieChart size={15} /> Portfolio Target & POS Model ({reportPortfolioMatrix.length})
-                      </button>
                       <button
                         type="button"
                         className={`report-subview-btn ${collectionSubView === 'model' ? 'active' : ''}`}
@@ -4412,11 +4414,9 @@ export default function App() {
                       <button
                         className="btn btn-secondary btn-sm"
                         onClick={
-                          collectionSubView === 'portfolioModel'
-                            ? downloadPortfolioModelExcel
-                            : collectionSubView === 'model'
-                              ? downloadCollectionModelExcel
-                              : downloadCollectionsExcel
+                          collectionSubView === 'model'
+                            ? downloadCollectionModelExcel
+                            : downloadCollectionsExcel
                         }
                         title="Export current view to Excel"
                       >
@@ -4425,11 +4425,9 @@ export default function App() {
                       <button
                         className="btn btn-secondary btn-sm"
                         onClick={
-                          collectionSubView === 'portfolioModel'
-                            ? exportPortfolioModelCSV
-                            : collectionSubView === 'model'
-                              ? exportCollectionModelCSV
-                              : exportCollectionsCSV
+                          collectionSubView === 'model'
+                            ? exportCollectionModelCSV
+                            : exportCollectionsCSV
                         }
                         title="Export current view to CSV"
                       >
@@ -4446,322 +4444,24 @@ export default function App() {
                     </div>
                   </div>
 
-                  {collectionSubView === 'portfolioModel' ? (
+                  {collectionSubView === 'model' ? (
                     <div className="card table-card">
-                      <div style={{ padding: '16px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--border)' }}>
-                        <div>
-                          <strong style={{ fontSize: '16px' }}>Portfolio Target & POS Recovery Model</strong>
-                          <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-                            Set Principal Outstanding Sum (POS) and monthly targets directly for each portfolio or agency bucket
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="table-responsive">
-                        <table className="table-matrix">
-                          <thead>
-                            <tr style={{ background: '#f8fafc' }}>
-                              <th className="fe-name-col" style={{ width: '190px' }}>PORTFOLIO NAME</th>
-                              <th style={{ width: '150px' }}>Sum of POS (₹)</th>
-                              <th style={{ width: '90px' }}>Count of POS</th>
-                              <th style={{ width: '130px' }}>Sum of COLLECTION</th>
-                              <th style={{ width: '150px' }}>TARGET (₹)</th>
-                              <th style={{ width: '95px' }}>DRR</th>
-                              <th style={{ width: '110px' }}>YET TO GO</th>
-                              <th style={{ width: '85px' }}>ACH%</th>
-                              <th style={{ width: '120px', textAlign: 'center' }}>ACTIONS</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {reportPortfolioMatrix.length === 0 ? (
-                              <tr>
-                                <td colSpan={9} style={{ textAlign: 'center', padding: '40px', color: 'var(--text-muted)' }}>
-                                  No portfolio performance records available.
-                                </td>
-                              </tr>
-                            ) : (
-                              reportPortfolioMatrix.map((row) => {
-                                const achClass = row.achPercent >= 40 ? 'ach-high' : row.achPercent >= 10 ? 'ach-mid' : 'ach-low';
-                                const isEditingPos = editingPortfolioField?.portfolioId === row.portfolioId && editingPortfolioField?.field === 'sumOfPos';
-                                const isEditingTarget = editingPortfolioField?.portfolioId === row.portfolioId && editingPortfolioField?.field === 'target';
-
-                                return (
-                                  <tr key={row.portfolioId}>
-                                    <td className="fe-name-col">
-                                      <div style={{ display: 'flex', flexDirection: 'column' }}>
-                                        <span style={{ fontWeight: 700, color: 'var(--text-main)' }}>{row.portfolioName}</span>
-                                        {row.agency && (
-                                          <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{row.agency}</span>
-                                        )}
-                                      </div>
-                                    </td>
-
-                                    {/* SUM OF POS (EDITABLE) */}
-                                    <td style={{ fontWeight: 700, fontFamily: 'var(--font-mono)' }}>
-                                      {isEditingPos ? (
-                                        <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                                          <input
-                                            type="number"
-                                            value={editingPortfolioValue}
-                                            onChange={(e) => setEditingPortfolioValue(e.target.value)}
-                                            onKeyDown={(e) => {
-                                              if (e.key === 'Enter') handleSavePortfolioTargetPos(row.portfolioId, 'sumOfPos', editingPortfolioValue);
-                                              if (e.key === 'Escape') setEditingPortfolioField(null);
-                                            }}
-                                            autoFocus
-                                            style={{
-                                              width: '90px',
-                                              padding: '3px 6px',
-                                              fontSize: '12px',
-                                              fontFamily: 'var(--font-mono)',
-                                              fontWeight: 700,
-                                              border: '2px solid #0284c7',
-                                              borderRadius: '4px',
-                                              outline: 'none',
-                                            }}
-                                            placeholder="POS"
-                                          />
-                                          <button
-                                            type="button"
-                                            disabled={savingPortfolioTargetPos}
-                                            onClick={() => handleSavePortfolioTargetPos(row.portfolioId, 'sumOfPos', editingPortfolioValue)}
-                                            style={{
-                                              background: '#059669',
-                                              color: '#fff',
-                                              border: 'none',
-                                              padding: '4px 6px',
-                                              borderRadius: '4px',
-                                              cursor: 'pointer',
-                                              fontSize: '11px',
-                                              fontWeight: 700,
-                                            }}
-                                            title="Save Sum of POS"
-                                          >
-                                            ✓
-                                          </button>
-                                          <button
-                                            type="button"
-                                            onClick={() => setEditingPortfolioField(null)}
-                                            style={{
-                                              background: '#e2e8f0',
-                                              color: '#475569',
-                                              border: 'none',
-                                              padding: '4px 6px',
-                                              borderRadius: '4px',
-                                              cursor: 'pointer',
-                                              fontSize: '11px',
-                                            }}
-                                            title="Cancel"
-                                          >
-                                            ✕
-                                          </button>
-                                        </div>
-                                      ) : (
-                                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '4px' }}>
-                                          <span>{row.sumOfPos?.toLocaleString('en-IN') || 0}</span>
-                                          <button
-                                            type="button"
-                                            onClick={() => {
-                                              setEditingPortfolioField({ portfolioId: row.portfolioId, field: 'sumOfPos' });
-                                              setEditingPortfolioValue(String(row.sumOfPos || ''));
-                                            }}
-                                            style={{
-                                              background: '#eff6ff',
-                                              border: '1px solid #bfdbfe',
-                                              color: '#0284c7',
-                                              padding: '2px 5px',
-                                              borderRadius: '4px',
-                                              cursor: 'pointer',
-                                              fontSize: '10px',
-                                              fontWeight: 700,
-                                            }}
-                                            title="Set custom Sum of POS"
-                                          >
-                                            ✎ Set
-                                          </button>
-                                        </div>
-                                      )}
-                                    </td>
-
-                                    <td className="cell-count-pos">
-                                      {row.countOfPos || 0}
-                                    </td>
-
-                                    <td style={{ background: row.sumOfCollection > 0 ? '#fef08a' : '#fecaca', fontWeight: 700, fontFamily: 'var(--font-mono)' }}>
-                                      {row.sumOfCollection > 0 ? row.sumOfCollection?.toLocaleString('en-IN') : (row.sumOfPos > 0 ? '0' : '—')}
-                                    </td>
-
-                                    {/* TARGET (EDITABLE) */}
-                                    <td style={{ fontWeight: 800, fontFamily: 'var(--font-mono)' }}>
-                                      {isEditingTarget ? (
-                                        <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                                          <input
-                                            type="number"
-                                            value={editingPortfolioValue}
-                                            onChange={(e) => setEditingPortfolioValue(e.target.value)}
-                                            onKeyDown={(e) => {
-                                              if (e.key === 'Enter') handleSavePortfolioTargetPos(row.portfolioId, 'target', editingPortfolioValue);
-                                              if (e.key === 'Escape') setEditingPortfolioField(null);
-                                            }}
-                                            autoFocus
-                                            style={{
-                                              width: '90px',
-                                              padding: '3px 6px',
-                                              fontSize: '12px',
-                                              fontFamily: 'var(--font-mono)',
-                                              fontWeight: 700,
-                                              border: '2px solid #0284c7',
-                                              borderRadius: '4px',
-                                              outline: 'none',
-                                            }}
-                                            placeholder="Target"
-                                          />
-                                          <button
-                                            type="button"
-                                            disabled={savingPortfolioTargetPos}
-                                            onClick={() => handleSavePortfolioTargetPos(row.portfolioId, 'target', editingPortfolioValue)}
-                                            style={{
-                                              background: '#059669',
-                                              color: '#fff',
-                                              border: 'none',
-                                              padding: '4px 6px',
-                                              borderRadius: '4px',
-                                              cursor: 'pointer',
-                                              fontSize: '11px',
-                                              fontWeight: 700,
-                                            }}
-                                            title="Save Target"
-                                          >
-                                            ✓
-                                          </button>
-                                          <button
-                                            type="button"
-                                            onClick={() => setEditingPortfolioField(null)}
-                                            style={{
-                                              background: '#e2e8f0',
-                                              color: '#475569',
-                                              border: 'none',
-                                              padding: '4px 6px',
-                                              borderRadius: '4px',
-                                              cursor: 'pointer',
-                                              fontSize: '11px',
-                                            }}
-                                            title="Cancel"
-                                          >
-                                            ✕
-                                          </button>
-                                        </div>
-                                      ) : (
-                                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '4px' }}>
-                                          <span>{row.target?.toLocaleString('en-IN') || 0}</span>
-                                          <button
-                                            type="button"
-                                            onClick={() => {
-                                              setEditingPortfolioField({ portfolioId: row.portfolioId, field: 'target' });
-                                              setEditingPortfolioValue(String(row.target || ''));
-                                            }}
-                                            style={{
-                                              background: '#eff6ff',
-                                              border: '1px solid #bfdbfe',
-                                              color: '#0284c7',
-                                              padding: '2px 5px',
-                                              borderRadius: '4px',
-                                              cursor: 'pointer',
-                                              fontSize: '10px',
-                                              fontWeight: 700,
-                                            }}
-                                            title="Set or update monthly target"
-                                          >
-                                            ✎ Set
-                                          </button>
-                                        </div>
-                                      )}
-                                    </td>
-
-                                    <td style={{ fontFamily: 'var(--font-mono)' }}>
-                                      {row.drr?.toLocaleString('en-IN') || 0}
-                                    </td>
-
-                                    <td style={{ background: row.yetToGo > 0 && row.achPercent < 10 ? '#fef08a' : '#bbf7d0', fontWeight: 600, fontFamily: 'var(--font-mono)' }}>
-                                      {row.yetToGo?.toLocaleString('en-IN') || 0}
-                                    </td>
-
-                                    <td className={achClass}>
-                                      {row.achPercent}%
-                                    </td>
-
-                                    <td style={{ textAlign: 'center' }}>
-                                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '5px' }}>
-                                        <button
-                                          type="button"
-                                          onClick={() => sharePortfolioPerformanceWhatsApp(row)}
-                                          style={{ background: '#25D366', color: '#fff', border: 'none', padding: '3px 6px', borderRadius: '4px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '3px', fontSize: '11px', fontWeight: 700 }}
-                                          title={`Share ${row.portfolioName} performance on WhatsApp`}
-                                        >
-                                          <MessageCircle size={11} />
-                                        </button>
-                                        <button
-                                          type="button"
-                                          onClick={() => setPortfolioTargetPosModal({
-                                            isOpen: true,
-                                            portfolioId: row.portfolioId,
-                                            portfolioName: row.portfolioName,
-                                            sumOfPos: row.sumOfPos,
-                                            target: row.target,
-                                          })}
-                                          style={{ background: '#f1f5f9', border: '1px solid #cbd5e1', color: '#334155', padding: '3px 6px', borderRadius: '4px', cursor: 'pointer', fontSize: '11px', fontWeight: 600 }}
-                                          title="Configure Target and POS"
-                                        >
-                                          Config
-                                        </button>
-                                      </div>
-                                    </td>
-                                  </tr>
-                                );
-                              })
-                            )}
-                          </tbody>
-                          {portfolioGrandTotalCalculated && reportPortfolioMatrix.length > 0 && (
-                            <tfoot>
-                              <tr style={{ background: '#e2e8f0', fontWeight: 800, borderTop: '2px solid #94a3b8' }}>
-                                <td className="fe-name-col" style={{ fontWeight: 900, color: '#0f172a' }}>
-                                  Grand Total
-                                </td>
-                                <td style={{ fontFamily: 'var(--font-mono)', fontWeight: 800 }}>
-                                  {portfolioGrandTotalCalculated.sumOfPos?.toLocaleString('en-IN')}
-                                </td>
-                                <td style={{ fontWeight: 900 }}>
-                                  {portfolioGrandTotalCalculated.countOfPos}
-                                </td>
-                                <td style={{ background: '#86efac', color: '#14532d', fontWeight: 900, fontFamily: 'var(--font-mono)' }}>
-                                  {portfolioGrandTotalCalculated.sumOfCollection?.toLocaleString('en-IN')}
-                                </td>
-                                <td style={{ fontFamily: 'var(--font-mono)', fontWeight: 800 }}>
-                                  {portfolioGrandTotalCalculated.target?.toLocaleString('en-IN')}
-                                </td>
-                                <td style={{ fontFamily: 'var(--font-mono)', fontWeight: 800 }}>
-                                  {portfolioGrandTotalCalculated.drr?.toLocaleString('en-IN')}
-                                </td>
-                                <td style={{ background: '#fca5a5', color: '#7f1d1d', fontWeight: 900, fontFamily: 'var(--font-mono)' }}>
-                                  {portfolioGrandTotalCalculated.yetToGo?.toLocaleString('en-IN')}
-                                </td>
-                                <td className={portfolioGrandTotalCalculated.achPercent >= 40 ? 'ach-high' : portfolioGrandTotalCalculated.achPercent >= 10 ? 'ach-mid' : 'ach-low'}>
-                                  {portfolioGrandTotalCalculated.achPercent}%
-                                </td>
-                                <td style={{ textAlign: 'center', fontSize: '11px', color: 'var(--text-muted)' }}>
-                                  —
-                                </td>
-                              </tr>
-                            </tfoot>
-                          )}
-                        </table>
-                      </div>
-                    </div>
-                  ) : collectionSubView === 'model' ? (
-                    <div className="card table-card">
-                      <div style={{ padding: '16px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--border)' }}>
-                        <div>
+                      <div style={{ padding: '16px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--border)', flexWrap: 'wrap', gap: '8px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                           <strong style={{ fontSize: '16px' }}>Collection Report</strong>
+                          <span style={{
+                            background: 'var(--primary-light)',
+                            color: 'var(--primary-dark)',
+                            padding: '3px 10px',
+                            borderRadius: '14px',
+                            fontSize: '12px',
+                            fontWeight: '700',
+                            border: '1px solid #A7F3D0',
+                          }}>
+                            Portfolio: {reportPortfolioFilter === 'ALL'
+                              ? 'All Portfolios'
+                              : (portfolios.find((p) => p._id === reportPortfolioFilter)?.name || 'Selected')}
+                          </span>
                         </div>
                       </div>
 
@@ -4769,20 +4469,21 @@ export default function App() {
                         <table className="table-matrix">
                           <thead>
                             <tr style={{ background: '#f8fafc' }}>
-                              <th className="fe-name-col" style={{ width: '180px' }}>FS NAME</th>
-                              <th style={{ width: '130px' }}>Sum of POS</th>
-                              <th style={{ width: '100px' }}>Count of POS</th>
-                              <th style={{ width: '140px' }}>Sum of COLLECTION</th>
-                              <th style={{ width: '150px' }}>TARGET (EDITABLE)</th>
-                              <th style={{ width: '100px' }}>DRR</th>
-                              <th style={{ width: '120px' }}>YET TO GO</th>
-                              <th style={{ width: '90px' }}>ACH%</th>
+                              <th className="fe-name-col" style={{ width: '170px' }}>FS NAME</th>
+                              <th style={{ width: '130px' }}>PORTFOLIO</th>
+                              <th style={{ width: '120px' }}>Sum of POS</th>
+                              <th style={{ width: '95px' }}>Count of POS</th>
+                              <th style={{ width: '130px' }}>Sum of COLLECTION</th>
+                              <th style={{ width: '145px' }}>TARGET (EDITABLE)</th>
+                              <th style={{ width: '95px' }}>DRR</th>
+                              <th style={{ width: '115px' }}>YET TO GO</th>
+                              <th style={{ width: '85px' }}>ACH%</th>
                             </tr>
                           </thead>
                           <tbody>
                             {visiblePerformanceMatrix.length === 0 ? (
                               <tr>
-                                <td colSpan={8} style={{ textAlign: 'center', padding: '40px', color: 'var(--text-muted)' }}>
+                                <td colSpan={9} style={{ textAlign: 'center', padding: '40px', color: 'var(--text-muted)' }}>
                                   No staff performance records available for this period.
                                 </td>
                               </tr>
@@ -4803,6 +4504,21 @@ export default function App() {
                                           <MessageCircle size={11} /> Share
                                         </button>
                                       </div>
+                                    </td>
+                                    <td>
+                                      <span style={{
+                                        display: 'inline-block',
+                                        background: '#E8F6ED',
+                                        color: '#0D5D37',
+                                        padding: '2px 8px',
+                                        borderRadius: '4px',
+                                        fontSize: '11.5px',
+                                        fontWeight: '700',
+                                      }}>
+                                        {reportPortfolioFilter !== 'ALL'
+                                          ? (portfolios.find((p) => p._id === reportPortfolioFilter)?.name || row.portfolioName || '—')
+                                          : (row.portfolioName || '—')}
+                                      </span>
                                     </td>
                                     <td style={{ fontFamily: 'var(--font-mono)' }}>
                                       {row.sumOfPos?.toLocaleString('en-IN') || 0}
@@ -4917,6 +4633,11 @@ export default function App() {
                               <tr style={{ background: '#e2e8f0', fontWeight: 800, borderTop: '2px solid #94a3b8' }}>
                                 <td className="fe-name-col" style={{ fontWeight: 900, color: '#0f172a' }}>
                                   Grand Total
+                                </td>
+                                <td style={{ fontSize: '11.5px', fontWeight: 700, color: '#334155' }}>
+                                  {reportPortfolioFilter === 'ALL'
+                                    ? 'All Portfolios'
+                                    : (portfolios.find((p) => p._id === reportPortfolioFilter)?.name || 'Selected')}
                                 </td>
                                 <td style={{ fontFamily: 'var(--font-mono)', fontWeight: 800 }}>
                                   {reportPerformanceGrandTotal.sumOfPos?.toLocaleString('en-IN')}

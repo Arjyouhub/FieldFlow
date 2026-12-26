@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import { User } from '../models/User.js';
 import { Customer } from '../models/Customer.js';
 import { CustomerLocation } from '../models/CustomerLocation.js';
@@ -1224,8 +1225,12 @@ export async function getDailyVisitsReport(req, res) {
  */
 export async function getCollectionsReport(req, res) {
   try {
-    const { startDate, endDate, staffId, paymentMethod, paymentStatus, search } = req.query;
+    const { startDate, endDate, staffId, portfolioId, paymentMethod, paymentStatus, search } = req.query;
     const filter = { collectedAmount: { $gt: 0 } };
+
+    if (portfolioId && portfolioId !== 'ALL') {
+      filter.portfolioId = portfolioId;
+    }
 
     if (startDate || endDate) {
       filter.createdAt = {};
@@ -1337,22 +1342,53 @@ export async function getCollectionsReport(req, res) {
       else if (c.paymentStatus === 'REJECTED') rejectedTotal += amt;
     }
 
-    // Aggregations on Customer POS by staff
-    const customerAgg = await Customer.aggregate([
-      { $match: { assignedStaff: { $exists: true, $ne: null } } },
-      {
-        $group: {
-          _id: '$assignedStaff',
-          sumOfPos: { $sum: '$outstandingAmount' },
-          countOfPos: { $sum: 1 },
-        },
-      },
-    ]);
+    // Aggregations on Case / Customer POS and Portfolio names by staff
+    const staffCaseFilter = {
+      assignedStaff: { $exists: true, $ne: null },
+      isDeleted: { $ne: true },
+      ...(portfolioId && portfolioId !== 'ALL' ? { portfolioId } : {}),
+    };
+
+    const assignedCases = await Case.find(staffCaseFilter)
+      .select('assignedStaff pos outstandingAmount portfolioId')
+      .populate('portfolioId', 'name')
+      .lean();
 
     const posMap = {};
-    customerAgg.forEach((a) => {
-      posMap[a._id.toString()] = { sumOfPos: a.sumOfPos || 0, countOfPos: a.countOfPos || 0 };
-    });
+    const staffPortfolioSetMap = {};
+
+    if (assignedCases.length > 0) {
+      assignedCases.forEach((c) => {
+        const sId = c.assignedStaff?.toString();
+        if (!sId) return;
+        if (!posMap[sId]) posMap[sId] = { sumOfPos: 0, countOfPos: 0 };
+        posMap[sId].sumOfPos += Number(c.pos || c.outstandingAmount || 0);
+        posMap[sId].countOfPos += 1;
+        const pName = c.portfolioId?.name;
+        if (pName) {
+          if (!staffPortfolioSetMap[sId]) staffPortfolioSetMap[sId] = new Set();
+          staffPortfolioSetMap[sId].add(pName);
+        }
+      });
+    } else {
+      const assignedCustomers = await Customer.find(staffCaseFilter)
+        .select('assignedStaff pos outstandingAmount portfolioId portfolioName')
+        .populate('portfolioId', 'name')
+        .lean();
+
+      assignedCustomers.forEach((c) => {
+        const sId = c.assignedStaff?.toString();
+        if (!sId) return;
+        if (!posMap[sId]) posMap[sId] = { sumOfPos: 0, countOfPos: 0 };
+        posMap[sId].sumOfPos += Number(c.pos || c.outstandingAmount || 0);
+        posMap[sId].countOfPos += 1;
+        const pName = c.portfolioId?.name || c.portfolioName;
+        if (pName) {
+          if (!staffPortfolioSetMap[sId]) staffPortfolioSetMap[sId] = new Set();
+          staffPortfolioSetMap[sId].add(pName);
+        }
+      });
+    }
 
     // Staff collection totals within this filtered view
     const colMap = {};
@@ -1366,8 +1402,9 @@ export async function getCollectionsReport(req, res) {
     });
 
     const performanceMatrix = allStaff.map((stf) => {
-      const pos = posMap[stf._id.toString()] || { sumOfPos: 0, countOfPos: 0 };
-      const sumOfCollection = colMap[stf._id.toString()] || 0;
+      const sId = stf._id.toString();
+      const pos = posMap[sId] || { sumOfPos: 0, countOfPos: 0 };
+      const sumOfCollection = colMap[sId] || 0;
       const sumOfPos = pos.sumOfPos;
       const countOfPos = pos.countOfPos;
       const target = (stf.monthlyTarget !== undefined && stf.monthlyTarget > 0)
@@ -1376,11 +1413,13 @@ export async function getCollectionsReport(req, res) {
       const drr = Math.round(target / 25); // Daily Required Run-rate (25 working days)
       const yetToGo = Math.max(0, target - sumOfCollection);
       const achPercent = target > 0 ? Math.round((sumOfCollection / target) * 100) : 0;
+      const portfolioNames = staffPortfolioSetMap[sId] ? Array.from(staffPortfolioSetMap[sId]) : [];
 
       return {
         staffId: stf._id,
         fsName: stf.name,
         employeeId: stf.employeeId || '',
+        portfolioName: portfolioNames.join(', ') || '—',
         sumOfPos,
         countOfPos,
         sumOfCollection,

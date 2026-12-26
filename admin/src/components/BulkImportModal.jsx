@@ -192,6 +192,7 @@ export default function BulkImportModal({
 
       return {
         rowNum: idx + 2,
+        rawRow: r,
         loanAccountNo,
         name: customerName,
         phone,
@@ -1004,53 +1005,65 @@ export default function BulkImportModal({
                     </div>
                   )}
 
-                  {/* Preview Table (First 5 rows) */}
+                  {/* Preview Table (First 5 rows with exact uploaded headings) */}
                   <div style={{ border: '1px solid var(--border)', borderRadius: '8px', marginBottom: '20px' }}>
-                    <div className="table-responsive" style={{ maxHeight: '230px' }}>
+                    <div className="table-responsive" style={{ maxHeight: '260px', overflowX: 'auto' }}>
                       <table className="data-table" style={{ fontSize: '12px' }}>
                         <thead>
                           <tr>
                             <th>#</th>
-                            <th>Account No</th>
-                            <th>Customer Name</th>
-                            <th>Phone</th>
-                            <th>Address / Location</th>
-                            <th>POS</th>
-                            <th>TOS</th>
-                            <th>DPD</th>
-                            <th>Assigned Staff</th>
-                            <th>Validation</th>
+                            {availableColumns.map((col) => {
+                              const mappedTo =
+                                columnMapping.loanAccountNo === col ? 'Loan ID'
+                                : columnMapping.name === col ? 'Name'
+                                : columnMapping.phone === col ? 'Phone'
+                                : columnMapping.altPhone === col ? 'Alt Phone'
+                                : columnMapping.pos === col ? 'POS'
+                                : (columnMapping.tos === col || columnMapping.outstandingAmount === col) ? 'TOS'
+                                : columnMapping.dpd === col ? 'DPD'
+                                : columnMapping.dueAmount === col ? 'Due/EMI'
+                                : columnMapping.address === col ? 'Address'
+                                : columnMapping.area === col ? 'Location'
+                                : columnMapping.staff === col ? 'Staff'
+                                : columnMapping.referenceNumber === col ? 'Ref No'
+                                : null;
+                              return (
+                                <th key={col} style={{ whiteSpace: 'nowrap' }}>
+                                  <div>{col}</div>
+                                  {mappedTo && (
+                                    <span style={{
+                                      display: 'inline-block',
+                                      marginTop: '2px',
+                                      fontSize: '10px',
+                                      fontWeight: '700',
+                                      padding: '1px 5px',
+                                      borderRadius: '4px',
+                                      background: '#D1FAE5',
+                                      color: '#065F46',
+                                    }}>
+                                      → {mappedTo}
+                                    </span>
+                                  )}
+                                </th>
+                              );
+                            })}
+                            <th style={{ whiteSpace: 'nowrap' }}>Assigned Staff</th>
+                            <th style={{ whiteSpace: 'nowrap' }}>Validation</th>
                           </tr>
                         </thead>
                         <tbody>
                           {parsedRows.slice(0, 5).map((r, i) => (
                             <tr key={i} style={{ background: r.isValid ? 'transparent' : 'var(--danger-light)' }}>
                               <td>{r.rowNum}</td>
-                              <td style={{ fontWeight: '700', fontFamily: 'var(--font-mono)' }}>{r.loanAccountNo}</td>
-                              <td style={{ fontWeight: '600' }}>{r.name}</td>
-                              <td>{r.phone}</td>
-                              <td style={{ maxWidth: '130px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                {r.address}
-                              </td>
-                              <td style={{ fontWeight: '700', color: 'var(--text-main)' }}>
-                                ₹{(r.pos || 0).toLocaleString('en-IN')}
-                              </td>
-                              <td style={{ fontWeight: '700', color: '#047857' }}>
-                                ₹{(r.tos || r.outstandingAmount || 0).toLocaleString('en-IN')}
-                              </td>
-                              <td>
-                                <span style={{
-                                  display: 'inline-block',
-                                  padding: '2px 7px',
-                                  borderRadius: '4px',
-                                  fontSize: '11px',
-                                  fontWeight: '800',
-                                  background: (r.dpd || 0) > 90 ? '#FEE2E2' : (r.dpd || 0) > 30 ? '#FEF3C7' : '#E0F2FE',
-                                  color: (r.dpd || 0) > 90 ? '#991B1B' : (r.dpd || 0) > 30 ? '#92400E' : '#0369A1',
-                                }}>
-                                  {r.dpd || 0} DPD
-                                </span>
-                              </td>
+                              {availableColumns.map((col) => {
+                                const cellVal = r.rawRow?.[col];
+                                const displayVal = cellVal !== undefined && cellVal !== null && String(cellVal).trim() !== '' ? String(cellVal) : '—';
+                                return (
+                                  <td key={col} style={{ maxWidth: '180px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={displayVal}>
+                                    {displayVal}
+                                  </td>
+                                );
+                              })}
                               <td>
                                 {(() => {
                                   const effectiveStaffId = r.assignedStaffId || defaultStaffId;

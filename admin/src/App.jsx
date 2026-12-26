@@ -189,6 +189,8 @@ export default function App() {
   const [importFile, setImportFile] = useState(null);
   const [parsingFile, setParsingFile] = useState(false);
   const [parsedCases, setParsedCases] = useState([]);
+  const [parsedRawHeaders, setParsedRawHeaders] = useState([]);
+  const [parsedRawRows, setParsedRawRows] = useState([]);
   const [parseError, setParseError] = useState('');
   const [documentNote, setDocumentNote] = useState('');
   const [importBatchMonth, setImportBatchMonth] = useState('OCT-2026');
@@ -1553,6 +1555,8 @@ export default function App() {
     setParseError('');
     setDocumentNote('');
     setParsedCases([]);
+    setParsedRawHeaders([]);
+    setParsedRawRows([]);
 
     const fileName = file.name.toLowerCase();
 
@@ -1567,6 +1571,10 @@ export default function App() {
         if (!rawRows || rawRows.length === 0) {
           throw new Error('No data rows found in spreadsheet.');
         }
+
+        const rawHeaders = Array.from(new Set(rawRows.flatMap((r) => Object.keys(r))));
+        setParsedRawHeaders(rawHeaders);
+        setParsedRawRows(rawRows);
 
         const clean = (str) => String(str || '').toLowerCase().replace(/[^a-z0-9]/g, '');
         const cleanNum = (val) => {
@@ -5761,57 +5769,81 @@ export default function App() {
                             </span>
                           </div>
 
-                          <div className="table-preview-compact">
+                          <div className="table-preview-compact" style={{ overflowX: 'auto' }}>
                             <table>
                               <thead>
                                 <tr>
-                                  <th>Customer Name</th>
-                                  <th>Loan A/C</th>
-                                  <th>Phone</th>
-                                  <th>Outstanding (TOS)</th>
-                                  <th>POS / Loan Amt</th>
-                                  <th>DPD</th>
-                                  <th>Address & City</th>
+                                  {parsedRawHeaders.length > 0 ? (
+                                    parsedRawHeaders.map((h) => (
+                                      <th key={h} style={{ whiteSpace: 'nowrap' }}>{h}</th>
+                                    ))
+                                  ) : (
+                                    <>
+                                      <th>Customer Name</th>
+                                      <th>Loan A/C</th>
+                                      <th>Phone</th>
+                                      <th>Outstanding (TOS)</th>
+                                      <th>POS / Loan Amt</th>
+                                      <th>DPD</th>
+                                      <th>Address & City</th>
+                                    </>
+                                  )}
                                 </tr>
                               </thead>
                               <tbody>
-                                {parsedCases.slice(0, 5).map((row, i) => (
-                                  <tr key={i}>
-                                    <td><strong>{row.name}</strong></td>
-                                    <td style={{ fontFamily: 'var(--font-mono)' }}>{row.loanAccountNo}</td>
-                                    <td><span style={{ fontWeight: '600', color: 'var(--primary)' }}>{row.phone}</span></td>
-                                    <td><strong>₹{row.outstandingAmount?.toLocaleString('en-IN')}</strong></td>
-                                    <td style={{ fontSize: '12px' }}>
-                                      {row.pos ? (
-                                        <div>POS: ₹{row.pos.toLocaleString('en-IN')}</div>
-                                      ) : null}
-                                      {row.loanAmount ? (
-                                        <div style={{ color: 'var(--text-muted)' }}>Loan: ₹{row.loanAmount.toLocaleString('en-IN')}</div>
-                                      ) : null}
-                                      {!row.pos && !row.loanAmount && row.emiAmount ? (
-                                        <div>EMI: ₹{row.emiAmount.toLocaleString('en-IN')}</div>
-                                      ) : null}
-                                      {!row.pos && !row.loanAmount && !row.emiAmount ? '—' : null}
-                                    </td>
-                                    <td>
-                                      {row.dpd ? (
-                                        <span className="badge badge-warning" style={{ fontSize: '11px', padding: '2px 6px' }}>
-                                          {row.dpd} DPD
-                                        </span>
-                                      ) : (
-                                        '—'
-                                      )}
-                                    </td>
-                                    <td style={{ maxWidth: '220px', fontSize: '12px' }}>
-                                      <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                        {row.address}
-                                      </div>
-                                      <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                                        {row.city || 'Kozhikode'}{row.pincode ? ` • ${row.pincode}` : ''}{row.area && row.area !== row.city ? ` (${row.area})` : ''}
-                                      </div>
-                                    </td>
-                                  </tr>
-                                ))}
+                                {parsedRawHeaders.length > 0 ? (
+                                  parsedRawRows.slice(0, 5).map((rawRow, i) => (
+                                    <tr key={i}>
+                                      {parsedRawHeaders.map((h) => {
+                                        const val = rawRow[h];
+                                        const text = val !== undefined && val !== null && String(val).trim() !== '' ? String(val) : '—';
+                                        return (
+                                          <td key={h} style={{ maxWidth: '200px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={text}>
+                                            {text}
+                                          </td>
+                                        );
+                                      })}
+                                    </tr>
+                                  ))
+                                ) : (
+                                  parsedCases.slice(0, 5).map((row, i) => (
+                                    <tr key={i}>
+                                      <td><strong>{row.name}</strong></td>
+                                      <td style={{ fontFamily: 'var(--font-mono)' }}>{row.loanAccountNo}</td>
+                                      <td><span style={{ fontWeight: '600', color: 'var(--primary)' }}>{row.phone}</span></td>
+                                      <td><strong>₹{row.outstandingAmount?.toLocaleString('en-IN')}</strong></td>
+                                      <td style={{ fontSize: '12px' }}>
+                                        {row.pos ? (
+                                          <div>POS: ₹{row.pos.toLocaleString('en-IN')}</div>
+                                        ) : null}
+                                        {row.loanAmount ? (
+                                          <div style={{ color: 'var(--text-muted)' }}>Loan: ₹{row.loanAmount.toLocaleString('en-IN')}</div>
+                                        ) : null}
+                                        {!row.pos && !row.loanAmount && row.emiAmount ? (
+                                          <div>EMI: ₹{row.emiAmount.toLocaleString('en-IN')}</div>
+                                        ) : null}
+                                        {!row.pos && !row.loanAmount && !row.emiAmount ? '—' : null}
+                                      </td>
+                                      <td>
+                                        {row.dpd ? (
+                                          <span className="badge badge-warning" style={{ fontSize: '11px', padding: '2px 6px' }}>
+                                            {row.dpd} DPD
+                                          </span>
+                                        ) : (
+                                          '—'
+                                        )}
+                                      </td>
+                                      <td style={{ maxWidth: '220px', fontSize: '12px' }}>
+                                        <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                          {row.address}
+                                        </div>
+                                        <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                                          {row.city || 'Kozhikode'}{row.pincode ? ` • ${row.pincode}` : ''}{row.area && row.area !== row.city ? ` (${row.area})` : ''}
+                                        </div>
+                                      </td>
+                                    </tr>
+                                  ))
+                                )}
                               </tbody>
                             </table>
                           </div>
